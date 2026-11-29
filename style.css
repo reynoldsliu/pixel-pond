@@ -96,6 +96,8 @@ h1 .lang { float: right; font-size: 12px; padding: 2px 8px; }
   label:has(> input[type=checkbox]) { padding: 4px 0; }
   input[type=checkbox] { width: 18px; height: 18px; vertical-align: -4px; }
   summary { padding: 12px 0; }
-  #corner { left: max(12px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); }
+  /* 手機：貼在畫面（黏在上方的 main）左上角，不蓋到下面的控制項與照片列 */
+  #corner { position: absolute; left: 14px; top: calc(max(8px, env(safe-area-inset-top)) + 6px); bottom: auto; padding: 2px 8px 2px 2px; border-radius: 99px; background: rgba(20, 22, 28, .75); }
+  #tourBtn { min-height: 0; }
   #tourTip { left: 8px !important; right: 8px; width: auto; top: auto !important; bottom: max(8px, env(safe-area-inset-bottom)); }
 }
