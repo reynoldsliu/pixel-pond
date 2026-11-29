@@ -124,7 +124,7 @@ function buildSky({ cfg, W, H, N, s, R, C, hz, jitter, water, sea }, land, kind)
 export function paintClouds(S, out, { time }) {
   if (!S.hz) return;
   const { W, cfg, C } = S;
-  const tc = Math.round(((time * cfg.speed % SKY_LOOP) + SKY_LOOP) % SKY_LOOP * 1e3) / 1e3 % SKY_LOOP;
+  const tc = cfg.phone ? 0 : Math.round(((time * cfg.speed % SKY_LOOP) + SKY_LOOP) % SKY_LOOP * 1e3) / 1e3 % SKY_LOOP;
   const ox = Math.floor(tc / SKY_LOOP * W), CL = [null, mix(C.sky, [150, 165, 196], 0.35), mix(C.sky, WHITE, 0.72), mix(C.sky, WHITE, 0.94)];
   for (let y = 0; y < S.hz; y++) for (let x = 0; x < W; x++) {
     const i = y * W + x, k = S.cloudT[y * W + ((x - ox) % W + W) % W];

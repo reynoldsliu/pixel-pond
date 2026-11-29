@@ -24,7 +24,7 @@ export function buildScene(cfg, W, H, art) {
   Object.assign(S, buildBirds(S));
   Object.assign(S, buildHoliday(S));
   S.type = 'pond';
-  S.period = S.hz ? SKY_LOOP : LOOP; // 一個完整循環的秒數：有天空時要等雲飄回原位
+  S.period = S.hz && !cfg.phone ? SKY_LOOP : LOOP; // 一個完整循環的秒數：有天空時要等雲飄回原位（phone：手機桌布，雲不動，15 秒影片才接得起來）
   return S;
 }
 

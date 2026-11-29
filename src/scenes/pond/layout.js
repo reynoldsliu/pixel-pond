@@ -20,7 +20,8 @@ export function buildLayout(cfg, W, H) {
   const eco = cfg.eco || ecosystem(cfg), habitat = eco.habitat, sea = habitat === 'coast' || habitat === 'ocean';
   const hz = Math.round(H * Math.min(0.45, Math.max(0, cfg.horizon ?? 0))), GH = H - hz;
   const u0 = R(), u1 = R(), u2 = R(), u3 = R();
-  let cx = W * (0.3 + u0 * 0.4), cy = hz + GH * (0.5 + u1 * 0.18), rx = W * (0.3 + u2 * 0.16) * cfg.pond, ry = GH * (0.25 + u3 * 0.12) * cfg.pond;
+  let cx = W * (cfg.phone ? 0.45 + u0 * 0.1 : 0.3 + u0 * 0.4), // 手機直式畫面窄：池塘放中間才不會被切掉
+    cy = hz + GH * (0.5 + u1 * 0.18), rx = W * (0.3 + u2 * 0.16) * cfg.pond, ry = GH * (0.25 + u3 * 0.12) * cfg.pond;
   if (habitat === 'lake') { // 對岸在畫面上方一成多，湖面寬到超出畫面
     const far = hz + GH * (0.1 + u1 * 0.12);
     cx = W * (0.35 + u0 * 0.3); rx = W * (0.8 + u2 * 0.4) * (0.6 + cfg.pond * 0.4); ry = GH * (0.7 + u3 * 0.25); cy = far + ry;

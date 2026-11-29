@@ -220,4 +220,12 @@ assert.strictEqual(buildScene(DEFAULTS, 160, 90).period, SKY_LOOP);
   assert(S.C.grass[0] > 200, 'snowy ground');
   for (const t of [0.4, 2.2]) assert.strictEqual(diff(frame(xmas, t).out, frame(xmas, t + LOOP).out), 0, `seamless snow loop at ${t}`);
 }
+// 手機桌布 9:16：雲不動 → 5 秒一循環，有天空也無縫
+{
+  const phone = { ...DEFAULTS, theme: 'snow', horizon: 0.3, phone: 1 }, S = buildScene(phone, 180, 320);
+  assert.strictEqual(S.period, LOOP);
+  const a = new Uint8ClampedArray(180 * 320 * 4), b = new Uint8ClampedArray(180 * 320 * 4);
+  renderFrame(S, a, 1.1); renderFrame(S, b, 1.1 + LOOP);
+  assert.strictEqual(diff(a, b), 0, 'phone wallpaper loops every LOOP seconds');
+}
 console.log('ok');

@@ -285,6 +285,9 @@ const EN = {
   '🎄 試試聖誕模式': '🎄 Try Christmas mode', '聖誕節的夜晚，下著雪': 'Christmas night, snowing',
   '📤 分享給朋友': '📤 Share with friends', '我做了一張會動的像素池塘，點開可以一起玩：': 'I made a living pixel pond — open it and play:',
   '已複製連結 ✓': 'Link copied ✓',
+  '📱 手機桌布（9:16）': '📱 Phone wallpaper (9:16)', '🖥 回到 16:9': '🖥 Back to 16:9',
+  '1080×1920，天空留給鎖定畫面的時鐘，雲固定不動。按「存 PNG」設成桌布；或「錄影片」（15 秒無縫循環）：Samsung 等 Android 可直接用影片當桌布，iPhone 要先用 intoLive 等 App 轉成原況照片。':
+    '1080×1920 with room in the sky for the lock-screen clock; clouds hold still. “Save PNG” for a wallpaper, or “Record video” (15 s seamless loop): Samsung and other Android phones can use the video directly; on iPhone convert it to a Live Photo first with an app such as intoLive.',
   // ---------- 新手導覽 ----------
   '✨ 新手導覽': '✨ Quick tour', '作者首頁': 'Author’s site', '略過': 'Skip', '上一步': 'Back', '下一步': 'Next', '完成': 'Done',
   '歡迎來到像素池塘': 'Welcome to Pixel Pond',

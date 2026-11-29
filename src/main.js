@@ -21,6 +21,7 @@ class App extends EventTarget {
   art = new ArtLibrary();
   photo = null; // { pixels, name }：只在這個分頁
   photoOptions = () => ({});
+  portrait = false; // 手機桌布模式（9:16）：只在這個分頁，不寫進網址
   weather = null; // 最近一次的即時天氣（Open-Meteo），只在記憶體裡
   wallpaper = new URLSearchParams(location.hash.slice(1)).has('wp');
   stage = new Stage($('view'), () => this.cfg.fps);
@@ -33,10 +34,13 @@ class App extends EventTarget {
   }
 
   rebuild() {
-    const { cfg, wallpaper } = this, W = cfg.width, H = Math.round(W * (wallpaper ? innerHeight / innerWidth : 9 / 16));
+    const { wallpaper, portrait } = this;
+    // 手機桌布：180×320 放大 6 倍 = 1080×1920；天空至少 3 成給鎖定畫面的時鐘；雲不動，影片 5 秒一循環
+    const cfg = portrait ? { ...this.cfg, horizon: Math.max(this.cfg.horizon, 0.3), phone: 1 } : this.cfg;
+    const W = portrait ? 180 : cfg.width, H = portrait ? 320 : Math.round(W * (wallpaper ? innerHeight / innerWidth : 9 / 16));
     const scene = this.photo ? buildPhotoScene(this.photo.pixels, W, H, cfg, this.photoOptions())
       : buildScene(deriveConfig(cfg, this.weather), W, H, cfg.art && !this.art.isEmpty ? this.art.current : null);
-    this.stage.show(scene, Math.ceil((wallpaper ? innerWidth * devicePixelRatio : 1920) / W)); // 整數倍放大
+    this.stage.show(scene, portrait ? 6 : Math.ceil((wallpaper ? innerWidth * devicePixelRatio : 1920) / W)); // 整數倍放大
     this.#emit('scene');
   }
 
@@ -89,6 +93,17 @@ else {
     if (!/ Line\//i.test(ua)) $('inAppOpen').onclick = e => { e.preventDefault(); alert(t('請點右上角選單 →「在瀏覽器中開啟」')); };
   }
 }
+
+// 部署後，瀏覽器可能拿新的 index.html 配上快取裡的舊程式檔（GitHub Pages 快取 10 分鐘），新設定會被舊程式丟掉。
+// 開頁時繞過快取讀線上版號；跟目前載入的不同，就把這頁用過的同源檔案強制重抓，再重新整理一次（每個版號最多一次）。
+fetch('src/version.js', { cache: 'no-store' }).then(r => r.text()).then(async text => {
+  const live = text.match(/VERSION = '([^']+)'/)?.[1];
+  if (!live || live === VERSION || sessionStorage.getItem('refreshedFor') === live) return;
+  sessionStorage.setItem('refreshedFor', live);
+  const urls = performance.getEntriesByType('resource').map(e => e.name).filter(u => u.startsWith(location.origin));
+  await Promise.all([...urls, location.href.split('#')[0]].map(u => fetch(u, { cache: 'reload' }).catch(() => {})));
+  location.reload();
+}).catch(() => { /* 離線、無痕模式不能用 sessionStorage：維持現狀 */ });
 
 app.apply();
 app.stage.start();

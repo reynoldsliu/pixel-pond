@@ -32,7 +32,16 @@ export function mountExport(app) {
     else flash(e.target, await copy(url) ? t('已複製連結 ✓') : t('請長按網址複製'));
   };
   $('openWp').onclick = () => open(app.wallpaperUrl(), '_blank');
-  $('png').onclick = () => view.toBlob(b => download(b, `pixel-pond-${app.cfg.seed}.png`));
+  const fileName = ext => `pixel-pond-${app.cfg.seed}${app.portrait ? '-phone' : ''}.${ext}`;
+  $('png').onclick = () => view.toBlob(b => download(b, fileName('png')));
+  $('phoneWp').onclick = () => {
+    app.portrait = !app.portrait;
+    $('phoneWp').textContent = t(app.portrait ? '🖥 回到 16:9' : '📱 手機桌布（9:16）');
+    $('phoneHint').hidden = !app.portrait;
+    if (app.portrait) $('recSec').value = 15;
+    app.rebuild();
+    view.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  };
   $('rec').onclick = e => {
     const type = VIDEO_TYPES.find(t => window.MediaRecorder?.isTypeSupported(t)), btn = e.target;
     if (!type || !view.captureStream) return flash(btn, t('瀏覽器不支援'));
@@ -40,7 +49,7 @@ export function mountExport(app) {
     rec.ondataavailable = ev => chunks.push(ev.data);
     // 錄完改成「儲存」按鈕：手機的分享面板要使用者剛點過才能開
     rec.onstop = () => {
-      const blob = new Blob(chunks, { type }), name = `pixel-pond-${app.cfg.seed}.${type.startsWith('video/mp4') ? 'mp4' : 'webm'}`, again = btn.onclick;
+      const blob = new Blob(chunks, { type }), name = fileName(type.startsWith('video/mp4') ? 'mp4' : 'webm'), again = btn.onclick;
       btn.disabled = false; btn.textContent = t('💾 儲存影片');
       btn.onclick = () => { download(blob, name); btn.onclick = again; btn.textContent = t('錄影片'); };
     };
