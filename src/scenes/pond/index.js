@@ -7,16 +7,16 @@ import { LOOP, SKY_LOOP } from '../../core/config.js';
 import { wrap } from '../../core/math.js';
 import { buildLayout } from './layout.js';
 import { buildTerrain, paintClouds } from './terrain.js';
-import { buildObjects, paintObjects } from './objects.js';
-import { buildWaterTones, buildWaterDetails, toneBankReflection, toneTreeReflection, toneShore, toneSurfaceLife, paintWaterline, paintLeaves, toneSwell, toneSurf, paintSwash } from './water.js';
-import { buildLife, toneLife, paintLife } from './life.js';
-import { buildBirds, toneBirds, paintBirds } from './birds.js';
+import { buildObjects, paintObjects, fireSounds } from './objects.js';
+import { buildWaterTones, buildWaterDetails, toneBankReflection, toneTreeReflection, toneShore, toneSurfaceLife, paintWaterline, paintLeaves, toneSwell, toneSurf, paintSwash, dripSounds } from './water.js';
+import { buildLife, toneLife, paintLife, lifeSounds } from './life.js';
+import { buildBirds, toneBirds, paintBirds, birdSounds } from './birds.js';
 import { buildVip } from './vip.js';
-import { buildMarine, toneMarine, paintMarine } from './marine.js';
+import { buildMarine, toneMarine, paintMarine, marineSounds } from './marine.js';
 import { weatherColors, buildWeather, paintRain, paintFog } from './weather.js';
 import { buildNessie, toneNessie, paintNessie } from './nessie.js';
 import { buildHalloween, paintMoon, paintBats, paintGhost } from './halloween.js';
-import { snowColors, buildHoliday, paintLights, paintSleigh, paintSnow, paintFireworks } from './holiday.js';
+import { snowColors, buildHoliday, paintLights, paintSleigh, paintSnow, paintFireworks, fireworkSounds } from './holiday.js';
 
 // art（選填）：{ items: [{ category, role, name, sprite }], ground: { w, h, px } }
 export function buildScene(cfg, W, H, art) {
@@ -62,3 +62,8 @@ export function renderPond(S, out, time) {
   }
   for (const pass of PAINT_PASSES) pass(S, out, ctx);
 }
+
+// 事件音效（第二階段）：每個會出聲的圖層自己說「循環裡第幾秒、在哪裡、什麼聲音」，時間跟它畫面用的是同一組數字。
+// 每筆：{ at, every, kind, vol, x, y, dur? }：場景時間 ≡ at (mod every) 時發聲；x, y 用來決定左右聲道與遠近音量
+const SOUND_PASSES = [marineSounds, lifeSounds, birdSounds, dripSounds, fireSounds, fireworkSounds];
+export const pondSounds = S => SOUND_PASSES.flatMap(f => f(S));

@@ -261,3 +261,10 @@ export function paintObjects(S, out, { t, pset }) {
     }
   }
 }
+
+// 聲音：營火每個循環劈啪幾下（時間用位置算，每堆火不同）
+export function fireSounds(S) {
+  const out = [];
+  for (const o of S.objs) if (o.anim === 'fire') for (let k = 0; k < 9; k++) out.push({ at: hash(o.cx, k, 61) * LOOP, every: LOOP, kind: 'crackle', vol: 0.15 + hash(o.cx, k, 62) * 0.25, x: o.cx, y: o.base });
+  return out;
+}

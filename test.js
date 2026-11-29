@@ -497,3 +497,36 @@ console.log('whale ok');
   assert.deepStrictEqual(Object.values(soundscape(null)).slice(0, 4).map(v => v >= 0 && v <= 1), [true, true, true, true]);
 }
 console.log('sound ok');
+
+// 事件音效：每個聲音都有對應的合成音、時間在循環內；聲音和畫面對得上（同一組數字）；排程不漏、不重複
+{
+  const { sceneSounds } = await import('./src/index.js'), { KINDS } = await import('./src/audio/voices.js'), { upcoming } = await import('./src/audio/soundscape.js');
+  const seen = new Set();
+  const check = cfg => {
+    const S = buildScene(cfg, 320, 180), ev = sceneSounds(S);
+    for (const e of ev) {
+      assert(KINDS.includes(e.kind), `voice for ${e.kind}`);
+      assert(e.at >= 0 && e.at < e.every && e.every > 0 && Number.isFinite(e.x + e.y), `${e.kind} timing`);
+      seen.add(e.kind);
+    }
+    return { S, ev };
+  };
+  for (let seed = 1; seed <= 12; seed++) for (const extra of [{ habitat: 'ocean' }, { fauna: 3, birds: 3 }, { habitat: 'coast', birds: 3 }, { props: 'f', theme: 'fireworks', ...PALETTES.night }]) check({ ...DEFAULTS, seed, ...extra });
+  for (const k of ['blow', 'splash', 'quack', 'croak', 'chirp', 'crackle', 'boom', 'plip']) assert(seen.has(k), `scenes make ${k} sounds`);
+  // 拍尾的聲音 = 畫面上尾鰭打到水面的那一刻
+  for (let seed = 1; seed <= 60; seed++) {
+    const { S, ev } = check({ ...DEFAULTS, habitat: 'ocean', seed }), m = S.marine.find(m => m.kind === 'whale' && m.lobtail);
+    if (!m) continue;
+    const { whalePose } = await import('./src/scenes/pond/whale.js');
+    for (const e of ev.filter(e => e.kind === 'slam')) { const u = ((e.at + m.off) % LOOP) / LOOP; assert(Math.abs(whalePose(m, u, 0).pts.at(-1).h) < m.len * 0.17, 'slam sound when the flukes hit the water'); }
+    break;
+  }
+  // 蛙鳴 = 鳴囊鼓滿的那一刻
+  const { S: F, ev: fe } = check({ ...DEFAULTS, fauna: 3, lilies: 16, seed: 1 });
+  for (const e of fe.filter(e => e.kind === 'croak')) { const f = F.frogs.find(f => f.l.x === e.x && f.l.y === e.y); assert(Math.sin(2 * Math.PI * 20 * e.at / LOOP + f.ph) > 0.99, 'croak at full vocal sac'); }
+  // 排程：一段一段接起來 = 一次排完；不會重複
+  const ev = [{ at: 1, every: 5 }, { at: 0.5, every: 2.5 }], whole = upcoming(ev, 0, 20).map(o => o.s), parts = [0, 3.3, 7.1, 12, 20].slice(1).flatMap((b, i, a) => upcoming(ev, [0, ...a][i], b).map(o => o.s));
+  assert.deepStrictEqual(parts, whole); assert.deepStrictEqual(whole, [0.5, 1, 3, 5.5, 6, 8, 10.5, 11, 13, 15.5, 16, 18]);
+  assert.deepStrictEqual(sceneSounds(null), []);
+}
+console.log('sound events ok');

@@ -226,3 +226,26 @@ export function paintBirds(S, out, { t, time, pset }) {
     }));
   }
 }
+
+// 聲音：跟 poseAt 用同一個 u。每種鳥照現實：麻雀啾啾、烏鴉嘎、鷗「喵——」、猛禽高空長鳴、鴴細細的嗶嗶；
+// 蒼鷺本來就很安靜，只有啄進水裡的水花與腳步；鸕鷀、翠鳥入水撲通
+const BIRD_CALLS = {
+  sparrow: [[0.05, 'chirp', 0.3], [0.09, 'chirp', 0.25], [0.55, 'chirp', 0.3]],
+  crow: [[0.3, 'caw', 0.45], [0.36, 'caw', 0.4]],
+  gull: [[0.4, 'gull', 0.4]],
+  raptor: [[0.5, 'hawk', 0.3]],
+  shorebird: [[0.2, 'peep', 0.3], [0.24, 'peep', 0.3], [0.7, 'peep', 0.25]],
+};
+export function birdSounds(S) {
+  const out = [];
+  for (const b of S.birds || []) {
+    const every = LOOP / b.cycles, cue = (u, kind, vol) => out.push({ at: (((u - b.ph / TAU) % 1) + 1) % 1 * every, every, kind, vol, x: b.x, y: b.y });
+    if (b.act === 'glide' || b.act === 'skim') continue; // 飛越畫面、貼水飛的不出聲
+    for (const c of BIRD_CALLS[b.type] || []) cue(...c);
+    if (b.act === 'strike') cue(0.62, 'splash', 0.3);
+    if (b.act === 'wade' || b.act === 'strike') for (const u of b.act === 'wade' ? [0.1, 0.3, 0.6, 0.8] : [0.3, 0.42, 0.88, 0.94]) cue(u, 'step', 0.12); // 腳放進水裡
+    if (b.act === 'dive' && b.type === 'kingfisher') cue(0.6, 'plop', 0.4);
+    else if (b.act === 'dive') { cue(0.35, 'plop', 0.3); cue(0.7, 'plip', 0.2); }
+  }
+  return out;
+}

@@ -252,3 +252,6 @@ export function paintSwash(S, out, { t }) {
     out[o] = (out[o] + c[0] * 2) / 3; out[o + 1] = (out[o + 1] + c[1] * 2) / 3; out[o + 2] = (out[o + 2] + c[2] * 2) / 3;
   }
 }
+
+// 聲音：水滴落進水裡、漣漪開始的那一刻「滴」一聲
+export const dripSounds = S => (S.drops || []).map(d => ({ at: ((d.t0 % LOOP) + LOOP) % LOOP, every: LOOP, kind: 'plip', vol: 0.2, x: d.x, y: d.y }));

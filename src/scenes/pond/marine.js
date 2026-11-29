@@ -11,7 +11,7 @@ import { TAU, phase } from '../../core/math.js';
 import { hash, rng, shade } from '../../core/color.js';
 import { envK } from '../../sprites/library.js';
 import { heading, project, orbitPts, pathOk } from './motion.js';
-import { toneWhale, paintWhale } from './whale.js';
+import { toneWhale, paintWhale, whaleSounds } from './whale.js';
 
 const sm = v => (v <= 0 ? 0 : v >= 1 ? 1 : v * v * (3 - 2 * v));
 
@@ -152,4 +152,14 @@ export function paintMarine(S, out, { t, pset }) {
       if (v > 0.85) splash(x + face * 3 * z, y, (v - 0.85) / 0.15, z, 0.67); // 入水：流線型，只濺一點
     }
   }
+}
+
+// 聲音：跟畫面用同一個 u（uOf）。海豚浮上來換氣「噗」一聲短促的噴氣、躍出與入水的水花（入水流線型、比較小聲）
+export function marineSounds(S) {
+  const out = [], cue = (m, u, kind, vol) => out.push({ at: (((u * LOOP - m.off) % LOOP) + LOOP) % LOOP, every: LOOP, kind, vol, x: m.x, y: m.y });
+  for (const m of S.marine) {
+    if (m.kind === 'whale') for (const [u, kind, vol] of whaleSounds(m)) cue(m, u, kind, vol);
+    else if (m.kind === 'dolphin' && !m.ball) { cue(m, 0.56, 'puff', 0.5); cue(m, 0.7, 'splash', 0.45); cue(m, 0.85, 'splash', 0.25); }
+  }
+  return out;
 }

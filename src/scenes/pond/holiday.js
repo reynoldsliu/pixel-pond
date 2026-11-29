@@ -330,3 +330,9 @@ export function paintSnow(S, out, { t, pset }) {
     if (F.near) pset(x + 1, y, white);
   }
 }
+
+// 聲音：煙火升空的咻——（跟 RISE 一樣長）、炸開的砰（再拖一串劈哩啪啦）
+export const fireworkSounds = S => (S.fireworks || []).flatMap(F => [
+  { at: ((F.t0 % LOOP) + LOOP) % LOOP, every: LOOP, kind: 'launch', vol: 0.25, x: F.x, y: F.y, dur: RISE },
+  { at: (((F.t0 + RISE) % LOOP) + LOOP) % LOOP, every: LOOP, kind: 'boom', vol: 0.8, x: F.x, y: F.y },
+]);

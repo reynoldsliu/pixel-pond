@@ -9,7 +9,8 @@
     "assets": "node tools/assets.js",
     "assets:builtin": "node tools/assets.js builtin",
     "pack": "node tools/pack.js",
-    "og": "node tools/og.js"
+    "og": "node tools/og.js",
+    "frames": "node tools/frames.js"
   },
   "type": "module"
 }

@@ -18,3 +18,16 @@ export function soundscape(S) {
     surf: SURF / (cfg.speed || 1), // 秒：速度滑桿會讓浪變快
   };
 }
+
+// ---------- 第二階段：事件音效的排程（純函式） ----------
+// 場景時間 [s0, s1) 之間會發生的事件：每個事件在 at + k·every 發聲。回傳 [{ e, s }]（s = 場景時間），依時間排好
+export function upcoming(events, s0, s1) {
+  const out = [];
+  for (const e of events) for (let s = e.at + Math.ceil((s0 - e.at) / e.every) * e.every; s < s1; s += e.every) out.push({ e, s });
+  return out.sort((a, b) => a.s - b.s);
+}
+// 位置 → 左右聲道（-1 左、1 右，留一點不要完全偏一邊）與遠近音量（畫面越上面越遠、越小聲）
+export const placeOf = (e, W, H) => ({
+  pan: Math.max(-0.85, Math.min(0.85, (e.x / W) * 2 - 1)),
+  gain: (e.vol ?? 0.5) * (0.35 + 0.65 * Math.max(0, Math.min(1, e.y / H))),
+});

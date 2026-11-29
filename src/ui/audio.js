@@ -1,8 +1,12 @@
-// 🔈 環境音（第一階段）：用 Web Audio 即時產生（雜訊 + 濾波器，不用音檔）。
+// 🔈 聲音：用 Web Audio 即時產生（雜訊 + 濾波器 + 振盪器，不用音檔）。
+//   第一階段：環境底音（水、海浪、風、雨）。第二階段：事件音效（鯨魚噴氣、拍尾、鴨叫、蛙鳴、鳥叫、水花、煙火…），
+//   場景每個圖層自己宣告「循環裡第幾秒、在哪裡、什麼聲音」（sceneSounds），這裡往前看 0.3 秒排進音訊時鐘。
 //   預設靜音（瀏覽器規定要使用者先點一下才能出聲）；開關記在這台裝置，不寫進網址。
 //   換場景時各層音量慢慢滑到新的值；分頁看不見時暫停（省電）；桌布模式不出聲。
 //   海浪的一推一退對準畫面上的浪（同一個時鐘：performance.now）。
-import { soundscape, CRASH } from '../audio/soundscape.js';
+import { soundscape, CRASH, upcoming, placeOf } from '../audio/soundscape.js';
+import { play } from '../audio/voices.js';
+import { sceneSounds } from '../index.js';
 import { local } from './dom.js';
 import { t } from './i18n.js';
 
@@ -22,6 +26,9 @@ export class Soundscape { // ctx 可換成 OfflineAudioContext（離線算出聲
     this.master = new GainNode(ctx, { gain: 0 });
     this.master.connect(ctx.destination);
     const brown = noise(ctx, true), white = noise(ctx, false);
+    this.noise = { brown, white };
+    this.fx = new GainNode(ctx, { gain: 0.9 }); // 事件音效
+    this.fx.connect(this.master);
     const src = buf => { const s = new AudioBufferSourceNode(ctx, { buffer: buf, loop: true }); s.start(); return s; };
     const lfo = (hz, depth, param) => { const o = new OscillatorNode(ctx, { frequency: hz }), g = new GainNode(ctx, { gain: depth }); o.connect(g).connect(param); o.start(); return o; };
     const layer = (source, ...nodes) => { const level = new GainNode(ctx, { gain: 0 }); [source, ...nodes, level].reduce((a, b) => a.connect(b)); level.connect(this.master); return level; };
@@ -54,10 +61,25 @@ export class Soundscape { // ctx 可換成 OfflineAudioContext（離線算出聲
   }
 
   apply(scene, resync = false) { // resync：暫停過之後音訊時鐘停了，浪要重新對齊
-    if (resync) this.surf.period = 0;
+    if (resync) { this.surf.period = 0; this.done = null; }
+    this.scene = scene; this.events = sceneSounds(scene);
     const L = soundscape(scene), now = this.ctx.currentTime;
     for (const k of ['water', 'waves', 'wind', 'rain']) this.levels[k].gain.setTargetAtTime(L[k], now, 0.8);
     this.#syncSurf(L.surf);
+  }
+
+  // 事件排程：場景時間 = performance.now 秒 × 速度（和 Stage 畫格用的同一個時鐘）。
+  // 每次往前看 0.3 秒，把這段時間裡的事件換算成音訊時鐘排好；done 記到哪裡為止，同一聲不會排兩次
+  tick() {
+    const S = this.scene;
+    if (!S || !this.events?.length || this.ctx.state !== 'running') return;
+    const speed = S.cfg?.speed || 1, wall = performance.now() / 1000, off = wall - this.ctx.currentTime, now = wall * speed;
+    const from = Math.max(this.done ?? now, now), to = now + 0.3 * speed;
+    for (const { e, s } of upcoming(this.events, from, to)) {
+      const { pan, gain } = placeOf(e, S.W, S.H);
+      play(this.ctx, this.fx, this.noise, e.kind, Math.max(this.ctx.currentTime, s / speed - off), gain, pan, e.dur);
+    }
+    this.done = to;
   }
 
   set on(v) { this.master.gain.setTargetAtTime(v ? 0.7 : 0, this.ctx.currentTime, 0.3); if (v) this.ctx.resume(); }
@@ -70,7 +92,10 @@ export function mountAudio(app) {
   document.querySelector('main').append(btn);
   let on = local.get('sound') === '1', S = null; // 上次開著：等使用者點一下頁面再出聲（瀏覽器規定）
   const label = () => { btn.textContent = on ? '🔊' : '🔈'; btn.title = t(on ? '關閉聲音' : '開啟環境音'); btn.setAttribute('aria-pressed', on); };
-  const start = () => { S ??= new Soundscape(); S.apply(app.stage.scene); S.on = on && !document.hidden; };
+  const start = () => {
+    if (!S) { S = new Soundscape(); setInterval(() => on && S.tick(), 100); }
+    S.apply(app.stage.scene); S.on = on && !document.hidden;
+  };
   btn.onclick = () => { on = !on; local.set('sound', on ? '1' : '0'); label(); start(); };
   if (on) addEventListener('pointerdown', () => { if (on) start(); }, { once: true });
   app.addEventListener('scene', () => S?.apply(app.stage.scene));

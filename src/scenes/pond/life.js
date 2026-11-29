@@ -195,3 +195,18 @@ export function paintLife(S, out, { t, idx, pset }) {
     }));
   }
 }
+
+// 聲音：母綠頭鴨大聲「嘎、嘎」、公鴨比較小聲沙啞；倒栽蔥鑽進水裡「撲通」一小聲；青蛙每次鳴囊鼓滿叫一聲（跟畫面上鼓起的那一刻對齊）
+export function lifeSounds(S) {
+  const out = [], cue = (at, kind, vol, x, y) => out.push({ at: ((at % LOOP) + LOOP) % LOOP, every: LOOP, kind, vol, x, y });
+  for (const d of S.ducks) {
+    const t = u => (u - d.ph / TAU) * LOOP;
+    if (d.look === 'mallard' || d.look === 'spotbill') { cue(t(0.12), d.hen ? 'quack' : 'rasp', d.hen ? 0.5 : 0.3, d.x, d.y); cue(t(0.15), d.hen ? 'quack' : 'rasp', d.hen ? 0.4 : 0.25, d.x, d.y); }
+    if (d.dabble) cue(t(UPEND[0]), 'plop', 0.35, d.x, d.y);
+  }
+  for (const { l, ph } of S.frogs) for (let k = 0; k < 20; k++) { // 鳴囊在 sin(phase(t,20)+ph) 的最高點鼓滿
+    const t = ((Math.PI / 2 - ph) / TAU + k) / 20 * LOOP;
+    if (Math.sin(phase(t, 2) + ph * 2) > 0.35) cue(t, 'croak', 0.45, l.x, l.y);
+  }
+  return out;
+}

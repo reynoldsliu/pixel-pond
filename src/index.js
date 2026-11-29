@@ -6,4 +6,4 @@ export { hex, rng } from './core/color.js';
 export { parseAssetName, trimSprite } from './assets/naming.js';
 export { pixelate, segment } from './image/pixelate.js';
 export { LIB } from './sprites/library.js';
-export { buildScene, buildPhotoScene, renderFrame } from './scenes/index.js';
+export { buildScene, buildPhotoScene, renderFrame, sceneSounds } from './scenes/index.js';

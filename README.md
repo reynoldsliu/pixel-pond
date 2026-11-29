@@ -161,8 +161,16 @@ src/
       water.js        教學六步的水面（色號階段）、湖海的湧浪、海岸碎浪、水線、落葉
       life.js         荷葉、魚、錦鯉、鴨子、青蛙
       birds.js        鳥：依類型隨機的行為（跳、啄、涉水、潛水、盤旋、追浪…）
+      marine.js       海洋動物（鯨、海豚、鯊魚）；whale.js 是座頭鯨的 3D 脊椎模型與關鍵姿勢表
+      rules.js        地上物件的出現條件（水域、地面、氣候、雪）
+      motion.js       斜俯視下的移動工具（heading、project、travel、orbit、pingpong、pathOk）
+      nessie / weather / holiday / halloween / vip.js  彩蛋、天氣、節日、VIP
+  audio/              聲音（純函式＋合成，不碰 DOM）
+    soundscape.js     環境底音的音量、事件音效排程（upcoming、placeOf）
+    voices.js         即時合成的事件音效（水花、噴氣、鳥叫、蛙鳴、煙火…）
   ui/                 唯一碰 DOM 的地方
     stage.js          緩衝畫布、整數倍放大、fps 上限的動畫迴圈
+    audio.js          Web Audio 發聲：環境底音＋與畫面同步的事件音效（預設靜音）
     art-library.js    素材集合（不可變快照，可復原）
     panels/*.js       每個面板一個檔案，只透過 app 溝通
     i18n.js           介面語言（中文 / English）：t('中文') 查對照表；?lang=en|zh 或右上角按鈕切換
@@ -170,7 +178,10 @@ src/
   main.js             組裝 App（狀態 + 事件），掛上面板
 ```
 
-相依方向只能往下：`ui → scenes → image/sprites/assets → core`。下層不碰 DOM，所以 `npm test` 在 Node 直接跑。
+tools/frames.js 把動畫逐格放大排成 PNG（`npm run frames -- out.png '<JSON>'`）。接手開發先讀 [AGENTS.md](AGENTS.md)、
+[docs/GUIDE.md](docs/GUIDE.md)（原則與做法）、[docs/BEHAVIOR.md](docs/BEHAVIOR.md)（每種生物的現實依據）。
+
+相依方向只能往下：`ui → audio/scenes → image/sprites/assets → core`。下層不碰 DOM，所以 `npm test` 在 Node 直接跑。
 面板之間不互相 import，改一個面板不會牽動其他面板；App 用事件（`config`、`scene`、`photo`）通知。
 
 ## 擴充點

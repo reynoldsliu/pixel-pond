@@ -231,3 +231,6 @@ export function toneWhale(S, m, P, { idx, put }) {
     }
   }
 }
+
+// 聲音（第二階段）：[u, 種類, 音量]。噴氣是「噗——」的一大口氣；舉尾時水從尾鰭嘩啦流下；滑進水裡幾乎沒聲音；拍尾是轟的一聲大水花
+export const whaleSounds = m => [[BLOW[0], 'blow', 1], ...(m.lobtail ? SLAMS.map(u => [u, 'slam', 1]) : [[0.64, 'cascade', 0.7], [PRINT - 0.02, 'slip', 0.5]])];
