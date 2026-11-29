@@ -283,6 +283,8 @@ const EN = {
   // ---------- 節日主題與分享 ----------
   '節日主題': 'Holiday theme', '無': 'None', '❄️ 下雪': '❄️ Snow', '🎄 聖誕節（雪＋燈飾）': '🎄 Christmas (snow + lights)', '🎆 煙火（VIP 限定）': '🎆 Fireworks (VIP only)',
   '✨ VIP 彩蛋已解鎖：池塘裡的金色錦鯉、節日主題「🎆 煙火」、地標「摩天輪、翻跟斗的小人、蘑菇愛心」': '✨ VIP perks unlocked: a golden koi, the "🎆 Fireworks" theme, and landmarks: Ferris wheel, tumbling kid, mushroom heart',
+  '🤸 翻跟斗的小人數量': '🤸 Number of tumbling kids', '低機率事件的機率（%）': 'Rare event chance (%)',
+  '低機率事件：海豚頂球（海洋出現海豚時）、聖誕禮物單獨落在空地上。': 'Rare events: a dolphin balancing a ball (when dolphins appear at sea), a Christmas gift lying alone in a clearing.',
   '🎡 摩天輪（VIP）': '🎡 Ferris wheel (VIP)', '🤸 翻跟斗的小人（VIP）': '🤸 Tumbling kid (VIP)', '🍄 蘑菇愛心（VIP）': '🍄 Mushroom heart (VIP)',
   '🎄 試試聖誕模式': '🎄 Try Christmas mode', '聖誕節的夜晚，下著雪': 'Christmas night, snowing',
   '📤 分享給朋友': '📤 Share with friends', '我做了一張會動的像素池塘，點開可以一起玩：': 'I made a living pixel pond — open it and play:',

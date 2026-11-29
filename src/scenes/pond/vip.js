@@ -7,24 +7,31 @@ import { builder, envK } from '../../sprites/library.js';
 import { placeSprite, castShadows } from './objects.js';
 import { frames } from './holiday.js';
 
-// 摩天輪：A 字支架站在地上，輪框、8 根輻條跟著轉，8 個車廂（紅黃交錯）永遠朝下掛著。
-// 紅黃交錯 → 轉 90° 畫面就一樣，所以 12 格畫 90°，每循環轉 90°
-const WHEEL_R = 13, HUB = -18;
-function wheel(k, a) {
-  const b = builder(), steel = shade([226, 228, 236], k), spoke = shade([170, 176, 190], k), leg = shade([120, 128, 144], k);
-  const cabin = [shade([224, 64, 60], k), shade([246, 200, 70], k)];
-  for (let i = 0; i <= 18; i++) { const u = i / 18; b.set(-9 * u, HUB + (0 - HUB) * u, leg); b.set(9 * u, HUB + (0 - HUB) * u, leg); }
-  for (let x = -11; x <= 11; x++) b.set(x, 0, leg);
-  for (let i = 0; i < 96; i++) { const t = i / 96 * TAU; b.set(Math.cos(t) * WHEEL_R, HUB + Math.sin(t) * WHEEL_R, steel); }
-  for (let n = 0; n < 8; n++) {
-    const t = a + n / 8 * TAU, c = Math.cos(t), s = Math.sin(t);
-    for (let r = 2; r < WHEEL_R; r++) b.set(c * r, HUB + s * r, spoke);
+// 摩天輪（2 倍大）：A 字支架站在地上，輪框、16 根輻條跟著轉，8 個車廂（紅黃交錯）永遠朝下掛著。
+// 紅黃交錯 → 轉 90° 畫面就一樣，所以 12 格畫 90°，每循環轉 90°。
+// 晚上（地面暗）：輪框一圈彩色燈泡輪流亮（跑馬燈）、輻條亮暖白、車廂窗戶透出黃光；燈不跟著環境壓暗
+const WHEEL_R = 26, HUB = -36, BULBS = [[255, 80, 80], [255, 220, 90], [110, 200, 255]];
+function wheel(k, a, step, night) {
+  const b = builder(), steel = shade([226, 228, 236], k), spoke = night ? [255, 236, 190] : shade([170, 176, 190], k), leg = shade([120, 128, 144], k);
+  const cabin = [shade([224, 64, 60], k), shade([246, 200, 70], k)], glass = night ? [255, 226, 130] : shade([180, 220, 240], k);
+  for (let i = 0; i <= 40; i++) { const u = i / 40; for (const sx of [-1, 1]) { b.set(sx * 18 * u, HUB + (0 - HUB) * u, leg); b.set(sx * (18 * u + 1), HUB + (0 - HUB) * u, leg); } }
+  for (let x = -22; x <= 22; x++) { b.set(x, 0, leg); b.set(x, -1, shade(leg, 0.85)); }
+  for (let i = 0; i < 220; i++) { const t = i / 220 * TAU; b.set(Math.cos(t) * WHEEL_R, HUB + Math.sin(t) * WHEEL_R, steel); }
+  for (let n = 0; n < 16; n++) {
+    const t = a + n / 16 * TAU, c = Math.cos(t), s = Math.sin(t);
+    for (let r = 3; r < WHEEL_R; r++) b.set(c * r, HUB + s * r, spoke);
   }
-  for (let n = 0; n < 8; n++) { // 車廂：3×3 吊在輪框上
+  if (night) for (let j = 0; j < 32; j++) { // 跑馬燈：燈泡跟著輪子轉，顏色每格往前跳一顆
+    const t = a + j / 32 * TAU;
+    b.set(Math.cos(t) * WHEEL_R, HUB + Math.sin(t) * WHEEL_R, BULBS[(j + step) % 3]);
+  }
+  for (let n = 0; n < 8; n++) { // 車廂：5×5 吊在輪框上，中間一排窗戶
     const t = a + n / 8 * TAU, x = Math.round(Math.cos(t) * WHEEL_R), y = Math.round(HUB + Math.sin(t) * WHEEL_R);
-    for (let dx = -1; dx <= 1; dx++) for (let dy = 1; dy <= 3; dy++) b.set(x + dx, y + dy, dy === 1 ? shade(cabin[n & 1], 0.8) : cabin[n & 1]);
+    b.set(x, y + 1, spoke);
+    for (let dx = -2; dx <= 2; dx++) for (let dy = 2; dy <= 6; dy++)
+      b.set(x + dx, y + dy, dy === 2 ? shade(cabin[n & 1], 0.75) : dy === 4 && Math.abs(dx) <= 1 ? glass : cabin[n & 1]);
   }
-  for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) b.set(dx, HUB + dy, spoke);
+  for (let dx = -2; dx <= 2; dx++) for (let dy = -2; dy <= 2; dy++) if (dx * dx + dy * dy <= 5) b.set(dx, HUB + dy, night ? [255, 220, 120] : spoke);
   return b.done();
 }
 
@@ -35,8 +42,10 @@ const KID = {
   cheer: ['h...h', 'SKKKS', '.hhh.', '.SSS.', '.SSS.', '.PPP.', '.P.P.', '.P.P.', 'BB.BB'],
 };
 const rot = g => [...g[0]].map((_, c) => g.map(row => row[c]).reverse().join('')); // 順時針轉 90°
-function kid(k, grid, lift = 0) {
-  const b = builder(), col = { K: [60, 40, 30], h: [240, 196, 160], S: [80, 150, 230], P: [52, 60, 90], B: [40, 34, 34] };
+const SHIRTS = [[80, 150, 230], [230, 80, 80], [250, 200, 60], [110, 200, 120], [200, 110, 220], [250, 150, 70]];
+const HAIR = [[60, 40, 30], [30, 26, 24], [150, 100, 50], [220, 180, 90]];
+function kid(k, grid, lift, shirt, hair) {
+  const b = builder(), col = { K: hair, h: [240, 196, 160], S: shirt, P: [52, 60, 90], B: [40, 34, 34] };
   const x0 = -(grid[0].length >> 1); // 以 x = 0 為中心，轉成橫的也不會左右跳；最下一列永遠是地面（跳起來時是空的）
   grid.forEach((row, r) => [...row].forEach((ch, c) => { if (col[ch]) b.set(x0 + c, r - grid.length + 1 - lift, shade(col[ch], k)); }));
   return b.done();
@@ -51,14 +60,14 @@ function mushroom(b, x, y, k) {
   for (let dx = -1; dx <= 1; dx++) b.set(x + dx, y - 1, dx ? red : dot);
   b.set(x, y - 2, red);
 }
-// 十個蘑菇排成愛心，平躺在草地上（遠近壓扁成 0.6），從上面看順時針轉：每循環一圈、40 格
+// 十個蘑菇排成愛心，平躺在草地上（遠近壓扁成 0.6）。愛心形狀不動，蘑菇沿著輪廓順時針一個接一個往前走、互換位置：
+// 每 0.5 秒走一格，5 秒剛好繞一圈回到原位；走路時一上一下地跳
 const HEART_N = 10, HEART_F = 40, HEART_K = 0.9, FLAT = 0.6;
-function heart(k, a) {
+function heart(k, i) {
   const b = builder(), pts = [];
   for (let n = 0; n < HEART_N; n++) {
-    const t = n / HEART_N * TAU, x = 16 * Math.sin(t) ** 3, y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
-    const c = Math.cos(a), s = Math.sin(a), X = (x * c + y * s) * HEART_K, Y = (-x * s + y * c) * HEART_K;
-    pts.push([Math.round(X), Math.round(-Y * FLAT) - 12]);
+    const t = (n + i / HEART_F * HEART_N) / HEART_N * TAU, x = 16 * Math.sin(t) ** 3, y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+    pts.push([Math.round(x * HEART_K), Math.round(-y * HEART_K * FLAT) - 12 - ((i + n) & 1)]);
   }
   for (const [x, y] of pts.sort((p, q) => p[1] - q[1])) mushroom(b, x, y, k); // 後面的先畫
   return b.done(); // 最下一列固定是 y = 0（地面），x = 0 是愛心中心：每格對得齊
@@ -91,17 +100,32 @@ export function buildVip(S) {
     added.push(Object.assign(placed[0], { role: 'vip', item, sway: 0, ph: 0, anim: null, frames: placed.map(f => f.px), frame, shadow }));
   };
   if (want.includes('w')) {
-    const f = frames(Array.from({ length: 12 }, (_, i) => wheel(k, i / 12 * TAU / 4)));
-    put(f, t => Math.floor(t / LOOP * 12) % 12, spot(30), 'wheel');
+    const night = k < 0.7, f = frames(Array.from({ length: 12 }, (_, i) => wheel(k, i / 12 * TAU / 4, i, night)));
+    const tall = f[0].h * zoom + 2; // 整座摩天輪要在畫面裡（頂端不被切掉）
+    const fits = (x, y) => y - tall >= 0 && land(x, y) && land(x - 18 * zoom, y) && land(x + 18 * zoom, y) && !taken.some(p => Math.hypot(p[0] - x, p[1] - y) < 30 * s);
+    const where = () => { // 2 倍大：先放對岸（池子後面、襯著天空），再放左右兩側，都不擋住水面中間；都放不下才放近側
+      for (let n = 0; n < 600; n++) {
+        const side = n >= 300, x = side ? (W * (R() < 0.5 ? 0.04 + R() * 0.14 : 0.82 + R() * 0.14)) | 0 : (W * (0.1 + R() * 0.8)) | 0;
+        const y = side ? (tall + R() * (H - 2 - tall)) | 0 : (S.hz + 4 * s + R() * (cy - ry - S.hz - 4 * s)) | 0;
+        if (y <= S.hz || !fits(x, y)) continue;
+        taken.push([x, y]);
+        return [x, y];
+      }
+      return spot(44);
+    };
+    put(f, t => Math.floor(t / LOOP * 12) % 12, where(), 'wheel');
   }
   if (want.includes('a')) {
     const g = { ...KID }, c = KID.crouch;
     g.r0 = c; g.r1 = rot(c); g.r2 = rot(g.r1); g.r3 = rot(g.r2);
-    const f = frames(KID_STEPS.map(([, pose, lift]) => kid(k, g[pose], lift)));
-    put(f, t => { const u = t % (LOOP / 2); return KID_STEPS.findIndex(([end]) => u < end); }, spot(18), 'kid');
+    for (let n = 0; n < cfg.kids; n++) { // 最多 10 個小人：衣服、髮色不同，翻的時間錯開
+      const shirt = SHIRTS[(R() * SHIRTS.length) | 0], hair = HAIR[(R() * HAIR.length) | 0], off = R() * LOOP / 2;
+      const f = frames(KID_STEPS.map(([, pose, lift]) => kid(k, g[pose], lift, shirt, hair)));
+      put(f, t => { const u = (t + off) % (LOOP / 2); return KID_STEPS.findIndex(([end]) => u < end); }, spot(n ? 9 : 18), 'kid');
+    }
   }
   if (want.includes('m')) {
-    const f = frames(Array.from({ length: HEART_F }, (_, i) => heart(k, i / HEART_F * TAU)));
+    const f = frames(Array.from({ length: HEART_F }, (_, i) => heart(k, i)));
     const z = zoom, onLand = (x, y) => [[0, -12], [-17, -12], [17, -12], [0, -24], [0, -2], [-10, -20], [10, -20], [-10, -5], [10, -5]].every(([dx, dy]) => land(x + dx * z, y + dy * z)); // 整顆愛心都在草地上
     put(f, t => Math.floor(t / LOOP * HEART_F) % HEART_F, spot(26, onLand), 'heart', false);
   }

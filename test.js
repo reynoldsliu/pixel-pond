@@ -275,3 +275,23 @@ console.log('vip ok');
   assert.strictEqual(decodeConfig('props=pwamx').props, 'pwam');
 }
 console.log('vip landmarks ok');
+
+// 海洋生態：海豚或鯊魚、會動、循環接得起來；池塘沒有；rare=100 時有海豚就一定有一隻頂球
+{
+  let dolphin = 0, shark = 0, ball = 0;
+  for (let seed = 1; seed <= 20; seed++) {
+    const S = frame({ ...DEFAULTS, habitat: 'ocean', seed, rare: 100 }, 0).S;
+    assert(S.marine.length > 0, `ocean ${seed} has marine life`);
+    if (S.marine[0].kind === 'dolphin') { dolphin++; ball += S.marine.some(m => m.ball); } else shark++;
+  }
+  assert(dolphin && shark && ball === dolphin, 'dolphins and sharks both occur; rare=100 → ball');
+  assert.strictEqual(frame({ ...DEFAULTS, habitat: 'ocean', seed: 3, rare: 0 }, 0).S.marine.filter(m => m.ball).length, 0, 'rare=0 → no ball');
+  assert.strictEqual(frame(DEFAULTS, 0).S.marine.length, 0, 'no marine life in a pond');
+  const sea = { ...DEFAULTS, habitat: 'ocean', seed: 5 };
+  for (const t of [0, 1.3, 3.7]) assert.strictEqual(diff(frame(sea, t).out, frame(sea, t + SKY_LOOP).out), 0, `seamless ocean at ${t}`);
+  assert(diff(frame(sea, 0.5).out, frame({ ...sea, habitat: 'ocean' }, 0.5).out) === 0);
+  const kids = frame({ ...DEFAULTS, props: 'pa', kids: 10 }, 0).S.objs.filter(o => o.item === 'kid').length;
+  assert(kids >= 8, `up to 10 kids (${kids})`);
+  assert.strictEqual(decodeConfig('kids=99&rare=-5').kids, 10); assert.strictEqual(decodeConfig('rare=-5').rare, 0);
+}
+console.log('ocean ok');

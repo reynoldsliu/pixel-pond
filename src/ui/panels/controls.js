@@ -93,6 +93,7 @@ export function mountControls(app) {
     if (!show) opt?.remove();
     if (opt && show) opt.text = t('🎆 煙火（VIP 限定）');
     sel.value = app.cfg.theme;
+    $('vipBox').hidden = !app.vip;
     for (const [k, label] of VIP_PROPS) {
       const el = document.querySelector(`[data-vip="${k}"]`);
       el.hidden = !(app.vip || app.cfg.props.includes(k));

@@ -196,7 +196,7 @@ export function buildHoliday(S) {
     return [f, t => { const u = (t + off) % LOOP; return u < 2.2 ? 1 : u > 3.6 && u < 3.9 ? 2 : 0; }];
   };
   for (let n = 0, m = 1 + (R() < 0.5); n < m; n++) { const r = n === 0 && R() < 0.5; put(null, spot(), 'reindeer', deer(r)); }
-  // 禮物堆在樹根旁（樹幹左右、根部那一兩列，在樹前面）；只有 1 成機率單獨落在空地上
+  // 禮物堆在樹根旁（樹幹左右、根部那一兩列，在樹前面）；低機率（cfg.rare %，預設 1 成）單獨落在空地上
   const roots = trees.filter(o => o.h >= 18 && o.base < H - 1);
   const atRoot = () => {
     for (let n = 0; n < 60 && roots.length; n++) {
@@ -207,7 +207,7 @@ export function buildHoliday(S) {
     }
     return spot();
   };
-  for (let n = 0, m = 2 + ((R() * 3) | 0); n < m; n++) put(gift(k, R), R() < 0.1 ? spot() : atRoot(), 'gift');
+  for (let n = 0, m = 2 + ((R() * 3) | 0); n < m; n++) put(gift(k, R), R() * 100 < cfg.rare ? spot() : atRoot(), 'gift');
   // 隨機事件，二選一：有天空才有雪橇
   // 雪橇沿路從禮物袋灑下禮物與草莓：每樣都挑好地上的落點（不落水），再回推它在哪一刻掉出袋子。
   // 落地要趕在這一輪結束前，所以只挑雪橇「夠早」飛過的位置

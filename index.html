@@ -62,6 +62,12 @@
       <div data-sliders="scene"></div>
       <h3>地標</h3>
       <div id="props" class="chips"></div>
+      <div id="vipBox" hidden>
+        <h3>VIP</h3>
+        <label>🤸 翻跟斗的小人數量 <output data-out="kids"></output><input type="range" data-key="kids" min="1" max="10" step="1"></label>
+        <label>低機率事件的機率（%）<input type="number" data-key="rare" min="0" max="100" step="1" inputmode="numeric"></label>
+        <p class="hint">低機率事件：海豚頂球（海洋出現海豚時）、聖誕禮物單獨落在空地上。</p>
+      </div>
       <label>場景編號（seed）<input id="seed" type="number"></label>
     </details>
 

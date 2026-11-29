@@ -12,6 +12,7 @@ import { buildWaterTones, buildWaterDetails, toneBankReflection, toneTreeReflect
 import { buildLife, toneLife, paintLife } from './life.js';
 import { buildBirds, toneBirds, paintBirds } from './birds.js';
 import { buildVip } from './vip.js';
+import { buildMarine, toneMarine, paintMarine } from './marine.js';
 import { snowColors, buildHoliday, paintLights, paintSleigh, paintSnow, paintFireworks } from './holiday.js';
 
 // art（選填）：{ items: [{ category, role, name, sprite }], ground: { w, h, px } }
@@ -23,6 +24,7 @@ export function buildScene(cfg, W, H, art) {
   Object.assign(S, buildWaterDetails(S));
   Object.assign(S, buildLife(S));
   Object.assign(S, buildBirds(S));
+  Object.assign(S, buildMarine(S)); // 海豚或鯊魚（只在海岸、海洋）
   S.period = S.hz && !cfg.phone ? SKY_LOOP : LOOP; // 一個完整循環的秒數：有天空時要等雲飄回原位（phone：手機桌布，雲不動，15 秒影片才接得起來）
   Object.assign(S, buildHoliday(S));
   buildVip(S); // VIP 彩蛋地標（摩天輪、翻跟斗的小人、蘑菇愛心），加進 objs
@@ -30,8 +32,8 @@ export function buildScene(cfg, W, H, art) {
   return S;
 }
 
-const TONE_PASSES = [toneBankReflection, toneTreeReflection, toneSwell, toneShore, toneSurf, toneSurfaceLife, toneLife, toneBirds];
-const PAINT_PASSES = [paintClouds, paintFireworks, paintSleigh, paintWaterline, paintSwash, paintLife, paintObjects, paintLights, paintBirds, paintLeaves, paintSnow];
+const TONE_PASSES = [toneBankReflection, toneTreeReflection, toneSwell, toneShore, toneSurf, toneSurfaceLife, toneLife, toneMarine, toneBirds];
+const PAINT_PASSES = [paintClouds, paintFireworks, paintSleigh, paintWaterline, paintSwash, paintLife, paintMarine, paintObjects, paintLights, paintBirds, paintLeaves, paintSnow];
 
 // 每幀只依時間決定：同一個 t 永遠同一張圖
 export function renderPond(S, out, time) {
