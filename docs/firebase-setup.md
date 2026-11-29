@@ -63,6 +63,7 @@ commit、push 之後，在 <https://reynoldsliu.github.io/pixel-pond/> 再測一
 手機瀏覽器會把不同網域的暫存資料隔開，登入頁放在 `firebaseapp.com` 時會出現「missing initial state」。
 所以 `authDomain` 設成 `reynoldsliu.github.io`，登入頁檔案放在個人網站 repo（`reynoldsliu.github.io`）的 `__/auth/`：
 - `handler`、`handler.js`、`experiments.js`、`iframe`、`iframe.js`：從 `https://pixel-pond-2b530.firebaseapp.com/__/auth/<檔名>` 原樣下載。
+  `handler`、`iframe` 要存成 `handler.html`、`iframe.html`：沒副檔名時 GitHub Pages 會當成下載檔，Safari 會直接下載而不是打開。
 - `__/firebase/init.json`：手寫，內容同 `src/firebase-config.js`。
 - 根目錄要有空的 `.nojekyll`，GitHub Pages 才會提供 `_` 開頭的資料夾。
 - Google Cloud → 憑證 → OAuth 2.0 用戶端（Web client）→ 已授權的重新導向 URI 要有 `https://reynoldsliu.github.io/__/auth/handler`。
