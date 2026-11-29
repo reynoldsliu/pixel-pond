@@ -178,7 +178,7 @@ const EN = {
   '、': ', ',
   '水生動物': 'Water life', '俯瞰': 'Top-down', '大池塘': 'Big pond', '小池塘': 'Small pond', '波光': 'Glittering',
   '花草茂盛': 'Lush flowers', '荒涼': 'Barren', '下雨': 'Rainy', '起風': 'Windy', '平靜': 'Calm', '森林': 'Forest', '荷葉': 'Lots of lily pads',
-  '已複製 ✓': 'Copied ✓', '請按 ⌘C': 'Press ⌘C', '瀏覽器不支援': 'Not supported by this browser',
+  '已複製 ✓': 'Copied ✓', '瀏覽器不支援': 'Not supported by this browser',
   '錄影中…（{n} 秒）': 'Recording… ({n} s)',
   '沒找到水面：調高「水面偵測靈敏度」，或把「水線位置」拉到水面上緣。': 'No water found: raise “Water detection sensitivity” or drag “Waterline position” to the top edge of the water.',
   '天空的雲會慢慢飄。': 'Clouds in the sky drift slowly.',
@@ -276,6 +276,10 @@ const EN = {
   '全世界的大型水域都有': 'large waters worldwide',
   '幾乎全世界沙灘的冬候鳥': 'winter visitor to beaches almost worldwide',
   '企鵝只住在南半球，這種在南非、納米比亞海岸': 'penguins live only in the Southern Hemisphere; this one on South African and Namibian coasts',
+  // ---------- 手機與內建瀏覽器 ----------
+  '在 App 內建瀏覽器裡，下載、錄影、定位可能被擋。': 'Inside an app’s built-in browser, downloads, recording and location may be blocked. ',
+  '用瀏覽器開啟': 'Open in browser', '請點右上角選單 →「在瀏覽器中開啟」': 'Tap the menu at the top right → “Open in browser”',
+  '請長按網址複製': 'Long-press the URL to copy', '💾 儲存影片': '💾 Save video',
   // ---------- 新手導覽 ----------
   '✨ 新手導覽': '✨ Quick tour', '略過': 'Skip', '上一步': 'Back', '下一步': 'Next', '完成': 'Done',
   '歡迎來到像素池塘': 'Welcome to Pixel Pond',

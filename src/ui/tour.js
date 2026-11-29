@@ -56,7 +56,9 @@ export function mountTour() {
     i = n;
     const [, title, body, demoLabel, demo] = STEPS[i], el = target();
     el.closest('details')?.setAttribute('open', '');
-    el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    const top = $('view').parentElement, sticky = getComputedStyle(top).position === 'sticky'; // 手機：畫面黏在上方，目標要捲到它下面
+    el.style.scrollMarginTop = sticky ? top.offsetHeight + 12 + 'px' : '';
+    el.scrollIntoView({ block: sticky ? 'start' : 'center', behavior: 'smooth' });
     tip.innerHTML = `<b>${t(title)}</b><span class="n">${i + 1} / ${STEPS.length}</span><p>${t(body)}</p><div class="row"></div>`;
     const row = tip.querySelector('.row'), add = (label, fn, cls) => {
       const b = Object.assign(document.createElement('button'), { textContent: t(label), onclick: fn });

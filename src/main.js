@@ -77,6 +77,15 @@ else {
   addEventListener('langchange', () => { langBtn(); app.refreshText(); });
   [mountControls, mountRegion, mountArt, mountPhoto, mountPixelate, mountExport].forEach(mount => mount(app));
   mountTour();
+  // LINE／FB／IG 內建瀏覽器：提示改用外部瀏覽器（LINE 認得 openExternalBrowser=1，其他的請使用者從選單開）
+  const ua = navigator.userAgent;
+  if (/ Line\/|FBAN|FBAV|Instagram/i.test(ua)) {
+    const u = new URL(location.href);
+    u.searchParams.set('openExternalBrowser', '1');
+    $('inAppBar').hidden = false;
+    $('inAppOpen').href = / Line\//i.test(ua) ? u.href : '#';
+    if (!/ Line\//i.test(ua)) $('inAppOpen').onclick = e => { e.preventDefault(); alert(t('請點右上角選單 →「在瀏覽器中開啟」')); };
+  }
 }
 
 app.apply();
