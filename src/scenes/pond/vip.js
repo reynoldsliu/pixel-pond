@@ -6,6 +6,7 @@ import { rng, shade } from '../../core/color.js';
 import { builder, envK, frames } from '../../sprites/library.js';
 import { placeFrames, behindTree, castShadows } from './objects.js';
 import { sceneOk, groundOk } from './rules.js';
+import { heading, project, faceOf, linePts, pathOk } from './motion.js';
 
 // 摩天輪（2 倍大）：A 字支架站在地上，輪框、16 根輻條跟著轉，8 個車廂（紅黃交錯）永遠朝下掛著。
 // 紅黃交錯 → 轉 90° 畫面就一樣，所以 12 格畫 90°，每循環轉 90°。
@@ -52,6 +53,7 @@ function kid(k, grid, lift, shirt, hair) {
 }
 const KID_STEPS = [ // [到幾秒為止, 姿勢, 離地幾格]（半個循環 2.5 秒）
   [0.9, 'stand', 0], [1.1, 'crouch', 0], [1.2, 'r1', 4], [1.3, 'r2', 7], [1.4, 'r3', 7], [1.5, 'r0', 4], [1.65, 'crouch', 0], [2.5, 'cheer', 0]];
+const ROLL = [1.1, 1.5]; // 在空中翻的那段（秒）：只有這時候往前移
 
 // 蘑菇（小）：紅傘中間一點白、白柄；排愛心時才分得開
 function mushroom(b, x, y, k) {
@@ -96,7 +98,7 @@ export function buildVip(S) {
   };
   const added = [], put = (list, frame, p, item, shadow = true) => {
     if (!p) return;
-    added.push(placeFrames(list, frame, p, zoom, { role: 'vip', item, shadow }));
+    added.push(placeFrames(list, frame, p, zoom, { role: 'vip', item, shadow: shadow && item !== 'kid' })); // 小人會走動：影子在畫的時候跟著畫
   };
   if (want.includes('w')) {
     const night = k < 0.7, f = frames(Array.from({ length: 12 }, (_, i) => wheel(k, i / 12 * TAU / 4, i, night)));
@@ -120,7 +122,14 @@ export function buildVip(S) {
     for (let n = 0; n < cfg.kids; n++) { // 最多 10 個小人：衣服、髮色不同，翻的時間錯開
       const shirt = SHIRTS[(R() * SHIRTS.length) | 0], hair = HAIR[(R() * HAIR.length) | 0], off = R() * LOOP / 2;
       const f = frames(KID_STEPS.map(([, pose, lift]) => kid(k, g[pose], lift, shirt, hair)));
-      put(f, t => { const u = (t + off) % (LOOP / 2); return KID_STEPS.findIndex(([end]) => u < end); }, spot(n ? 9 : 18, undefined, 'kid'), 'kid');
+      // 翻跟斗會往前滾：前半個循環往 ang 翻過去、後半個循環轉身翻回來；站著、蹲下、歡呼時不動。整條路都要在草地上
+      const ang = heading(R, 40), len = 9 * zoom, p = spot(n ? 9 : 18, (x, y) => pathOk(linePts(x, y, ang, len, 4), land), 'kid');
+      put(f, t => { const u = (t + off) % (LOOP / 2); return KID_STEPS.findIndex(([end]) => u < end); }, p, 'kid');
+      if (p) added.at(-1).move = t => {
+        const T = (t + off) % LOOP, back = T >= LOOP / 2, u = T % (LOOP / 2), q = Math.min(1, Math.max(0, (u - ROLL[0]) / (ROLL[1] - ROLL[0])));
+        const [dx, dy] = project(len * (back ? 1 - q : q), 0, ang);
+        return { dx, dy, flip: faceOf(ang, back) < 0 }; // 畫格是往右翻的
+      };
     }
   }
   if (want.includes('m')) {

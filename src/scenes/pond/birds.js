@@ -2,8 +2,9 @@
 // 例：蒼鷺可能在淺水邊涉水、或站著等一下突然啄魚；海鷗可能在天上盤旋、站在沙灘、或浮在海上。
 // 動作都在 LOOP 裡跑整數圈；橫越畫面的滑翔用 S.period（有天空時 60 秒），循環一樣沒有接縫。
 import { hex, shade } from '../../core/color.js';
-import { LOOP, SKY_LOOP } from '../../core/config.js';
+import { LOOP } from '../../core/config.js';
 import { TAU, phase } from '../../core/math.js';
+import { heading, project } from './motion.js';
 
 // 圖例：m 主色、s 次色（多半是腹部）、a 點綴色、k 眼睛、b 喙、l 腳；. 透明。全部面向右，錨點在最後一列的中間
 const F = {
@@ -78,10 +79,28 @@ export function buildBirds(G) {
     birds.push({ species: sp.id, type, act, x: Math.round(at[0]), y: Math.round(at[1]), ph: R() * TAU, dir: R() < 0.5 ? 1 : -1,
       range: Math.round((6 + R() * 10) * s), cycles: 1 + ((R() * 2) | 0), slot: R(),
       P: { m: col[0], s: col[1], a: col[2], k: [20, 20, 22], b: A.b || col[2], l: A.l } });
+    const b = birds[birds.length - 1];
+    b.ang = moveAngle(b, R, G); // 走路、涉水、浮水的方向：可以斜著往遠近走，但整段路線要合理（地上走的不下水、涉水的留在淺水）
     k++;
   }
   return { birds };
 }
+
+// 方向（地面上的角度，離水平最多 60°）：路線終點要符合這個動作的地方，不行就反過來、再不行就水平
+const WALK = ['hop', 'peck', 'waddle'], WADE = ['wade', 'strike'], SWIM = ['float', 'dive'];
+function moveAngle(b, R, { W, H, s, water, distW, depth }) {
+  const ang = heading(R, 60);
+  const reach = WALK.includes(b.act) ? b.range : WADE.includes(b.act) ? 3 * s : SWIM.includes(b.act) ? 6 * s : 0;
+  if (!reach) return 0;
+  const good = a => [-1, 1].every(q => {
+    const [dx, dy] = project(reach * q, 0, a), X = Math.round(b.x + dx), Y = Math.round(b.y + dy), i = Y * W + X;
+    if (X < 0 || Y < 0 || X >= W || Y >= H) return false;
+    return WALK.includes(b.act) ? !water[i] : WADE.includes(b.act) ? water[i] && distW[i] <= 4 * s : water[i] && depth[i] >= 3 * s;
+  });
+  return [ang, ang + Math.PI, 0].find(good) ?? 0;
+}
+const along = (b, d) => project(d, 0, b.ang || 0); // 沿 b 的方向走 d px 的畫面位移
+const faceAlong = (b, sign) => { const c = Math.cos(b.ang || 0) * sign; return Math.abs(c) < 0.05 ? b.dir : c > 0 ? 1 : -1; };
 
 // ---------- 每幀 ----------
 const tri = u => 1 - Math.abs(((u % 1) + 1) % 1 * 2 - 1); // 0 → 1 → 0
@@ -94,18 +113,19 @@ function poseAt(S, b, t, time) {
   switch (b.act) {
     case 'hop': case 'peck': case 'waddle': { // 跳 3 下、停下來啄、再跳回來
       const N = 6, h = Math.floor(u * N), f = u * N - h, st = k => (k <= N / 2 ? k : N - k), step = b.range / (N / 2);
-      const k0 = st(h), k1 = st(h + 1), mv = Math.min(1, f / 0.35);
-      x = b.x + b.dir * step * (k0 + (k1 - k0) * mv);
-      face = (k1 - k0 || 1) * b.dir;
+      const k0 = st(h), k1 = st(h + 1), mv = Math.min(1, f / 0.35), [dx, dy] = along(b, b.dir * step * (k0 + (k1 - k0) * mv));
+      x = b.x + dx; y = b.y + dy; // 沿方向跳過去再跳回來（可以斜著往遠近跳）
+      face = faceAlong(b, (k1 - k0 || 1) * b.dir);
       const walk = b.act === 'waddle';
-      if (!walk) y = b.y - (f < 0.35 ? Math.round(2 * Math.sin(Math.PI * f / 0.35)) : 0);
+      if (!walk) y -= f < 0.35 ? Math.round(2 * Math.sin(Math.PI * f / 0.35)) : 0;
       const pecking = !walk && (inWin(f, 0.5, 0.65) || (b.act === 'peck' && inWin(f, 0.75, 0.9)));
       frame = walk ? (f < 0.35 && Math.floor(f * 8) % 2 ? 'penguinStep' : 'penguin') : b.type === 'crow' ? (pecking ? 'crowPeck' : 'crow') : pecking ? 'peck' : 'perch';
       break;
     }
     case 'wade': case 'strike': { // 慢慢走兩步，strike 會在一個窗口突然低頭啄
-      x = b.x + Math.round(Math.sin(TAU * u) * (b.act === 'wade' ? 3 * s : s));
-      face = Math.cos(TAU * u) >= 0 ? b.dir : -b.dir;
+      const [dx, dy] = along(b, Math.sin(TAU * u) * (b.act === 'wade' ? 3 * s : s)); // 在淺水裡沿方向慢慢走（啄魚那一下停住）
+      x = b.x + Math.round(dx); y = b.y + Math.round(dy);
+      face = faceAlong(b, Math.cos(TAU * u) >= 0 ? 1 : -1);
       frame = b.act === 'strike' && inWin(u, 0.6, 0.7) ? 'heronStrike' : 'heron';
       if (b.act === 'strike' && inWin(u, 0.65, 0.85)) ring = { x: x + face * 5, y, r: 1 + (u - 0.65) * 20 * s };
       else if (Math.floor(u * 8) % 4 === 0) ring = { x, y, r: 2 * s };
@@ -116,15 +136,16 @@ function poseAt(S, b, t, time) {
       if (b.type === 'kingfisher') break; // 翠鳥的俯衝在下面
       // 鸕鷀潛水：一段時間不見，再從旁邊冒出來
       const gone = inWin(u, 0.35, 0.7);
-      hide = gone; x = b.x + (u >= 0.7 ? b.dir * 6 * s : 0);
+      hide = gone; if (u >= 0.7) { const [dx, dy] = along(b, b.dir * 6 * s); x = b.x + dx; y = b.y + dy; } // 從潛下去的地方往前一段才冒出來
       frame = 'cormorant';
       if (inWin(u, 0.35, 0.45)) ring = { x: b.x, y, r: 1 + (u - 0.35) * 30 * s };
       if (inWin(u, 0.7, 0.8)) ring = { x, y, r: 1 + (u - 0.7) * 30 * s };
       break;
     }
     case 'float': {
-      x = b.x + Math.round(Math.sin(TAU * u) * 4 * s); face = Math.cos(TAU * u) >= 0 ? b.dir : -b.dir;
-      y = b.y + (Math.sin(phase(t, 3) + b.ph) > 0.5 ? 1 : 0);
+      const [dx, dy] = along(b, Math.sin(TAU * u) * 4 * s); // 隨意漂浮划水，方向可以斜
+      x = b.x + Math.round(dx); face = faceAlong(b, Math.cos(TAU * u) >= 0 ? 1 : -1);
+      y = b.y + Math.round(dy) + (Math.sin(phase(t, 3) + b.ph) > 0.5 ? 1 : 0);
       frame = b.type === 'pelican' ? 'pelican' : b.type === 'gull' ? 'gullFloat' : 'cormorant';
       break;
     }
@@ -145,8 +166,8 @@ function poseAt(S, b, t, time) {
       break;
     }
     case 'glide': { // 橫越畫面：有天空時一分鐘飛過一次
-      const P = S.hz ? SKY_LOOP : LOOP, tt = ((time * S.cfg.speed % P) + P) % P, v = (tt / P + b.slot) % 1;
-      x = b.dir > 0 ? -20 + v * (W + 40) : W + 20 - v * (W + 40); y = b.y + Math.sin(TAU * v * 3) * 2 * s; face = b.dir;
+      const P = S.period, tt = ((time * S.cfg.speed % P) + P) % P, v = (tt / P + b.slot) % 1;
+      x = b.dir > 0 ? -20 + v * (W + 40) : W + 20 - v * (W + 40); y = b.y + (v - 0.5) * (b.slot - 0.5) * 16 * s + Math.sin(TAU * v * 3) * 2 * s; face = b.dir; // 斜斜地飛過（有的往上、有的往下）
       const flap = Math.floor(tt * 3) % 3 === 0;
       frame = b.type === 'crow' ? (flap ? 'wingDown' : 'wingUp') : flap ? 'bigFlap' : 'bigGlide';
       break;

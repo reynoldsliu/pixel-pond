@@ -7,6 +7,9 @@ import { hash, hex, mix, rng, shade } from '../../core/color.js';
 import { builder, envK, frames } from '../../sprites/library.js';
 import { swayDx, placeSprite, placeFrames, behindTree, castShadows } from './objects.js';
 import { groundOk } from './rules.js';
+import { heading, travel, pingpong, faceOf, linePts, pathOk } from './motion.js';
+
+const GRAZE = 2.2; // 麋鹿每個循環低頭吃草的秒數（站著不動）
 
 const toHex = c => '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
 const LIGHTS = [[255, 74, 60], [255, 212, 84], [126, 226, 120], [110, 172, 255]];
@@ -23,7 +26,7 @@ export function snowColors(cfg) {
 // pose：'up' 抬頭、'graze' 低頭吃雪下的草、'flick' 抬頭甩尾巴
 function reindeer(k, rudolph, pose = 'up') {
   const b = builder(), fur = shade([142, 94, 58], k), dark = shade([96, 60, 38], k), tan = shade([214, 182, 130], k), down = pose === 'graze';
-  for (const x of [1, 2, 7, 8]) for (let y = 0; y >= -3; y--) b.set(x, y, y === 0 ? shade(BOOT, k) : dark);
+  for (const x of pose === 'walk' ? [0, 2, 7, 9] : [1, 2, 7, 8]) for (let y = 0; y >= -3; y--) // walk：跨步，前後腳張開 b.set(x, y, y === 0 ? shade(BOOT, k) : dark);
   for (let x = 1; x <= 8; x++) b.set(x, -4, dark);
   for (let y = -5; y >= -6; y--) for (let x = 0; x <= 9; x++) b.set(x, y, fur);
   for (let x = 1; x <= 8; x++) b.set(x, -7, mix(fur, tan, 0.3));
@@ -175,16 +178,24 @@ export function buildHoliday(S) {
   // anim：[畫格, 依時間挑格的函式]，影子用第一格
   const added = [], put = (sprite, p, item, anim) => {
     if (!p) return null;
-    const [list, frame] = anim || [[sprite]], o = placeFrames(list, frame, p, zoom, { role: 'xmas', item });
+    const [list, frame, off] = anim || [[sprite]], o = placeFrames(list, frame, p, zoom, { role: 'xmas', item, off });
     added.push(o);
     return o;
   };
   // 麋鹿：每 5 秒低頭吃一陣子雪下的草、抬頭、甩一下尾巴；每隻的節奏錯開
-  const deer = rudolph => {
-    const f = frames(['up', 'graze', 'flick'].map(pose => reindeer(k, rudolph, pose))), off = R() * LOOP;
-    return [f, t => { const u = (t + off) % LOOP; return u < 2.2 ? 1 : u > 3.6 && u < 3.9 ? 2 : 0; }];
+  const deer = (rudolph, walks) => {
+    const f = frames(['up', 'graze', 'flick', 'walk'].map(pose => reindeer(k, rudolph, pose))), off = R() * LOOP;
+    return [f, t => { const u = (t + off) % LOOP; return u < GRAZE ? 1 : u > 3.6 && u < 3.9 ? 2 : walks && Math.floor(u * 4) & 1 ? 3 : 0; }, off];
   };
-  for (let n = 0, m = 1 + (R() < 0.5); n < m; n++) { const r = n === 0 && R() < 0.5; put(null, spot(), 'reindeer', deer(r)); }
+  // 吃草時站著不動；其他時間慢慢走一小段再轉身走回來（腳一步一步交替），整條路都要在地上
+  const walker = (rudolph, p) => {
+    const ang = heading(R, 35), len = 10 * zoom, o = p && put(null, pathOk(linePts(p[0], p[1], ang, len, 4), (x, y) => x >= 0 && y >= 0 && x < W && y < S.H && groundOk('reindeer', S, y * W + x) && !path[y * W + x]) ? p : null, 'reindeer', deer(rudolph, true));
+    if (!o) return o;
+    const off = o.off;
+    o.move = t => { const w = pingpong(travel(((t + off) % LOOP) / LOOP, [[0, GRAZE / LOOP]]), ang, len); return { ...w, dx: w.x, dy: w.y, flip: faceOf(ang, w.back) > 0 }; }; // 畫格的頭朝左
+    return o;
+  };
+  for (let n = 0, m = 1 + (R() < 0.5); n < m; n++) { const r = n === 0 && R() < 0.5; walker(r, spot()); }
   // 禮物堆在樹根旁（樹幹左右、根部那一兩列，在樹前面）；低機率（cfg.rare %，預設 1 成）單獨落在空地上
   const roots = trees.filter(o => o.h >= 18 && o.base < H - 1);
   const atRoot = () => {
@@ -230,7 +241,7 @@ export function buildHoliday(S) {
       break;
     }
   }
-  castShadows(S, added);
+  castShadows(S, added.filter(o => !o.move)); // 會走的影子在畫的時候跟著畫
   objs.push(...added);
   objs.sort((a, b) => a.base - b.base);
   return out;

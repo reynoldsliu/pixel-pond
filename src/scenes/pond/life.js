@@ -1,5 +1,6 @@
 // 水上的生命：荷葉與睡蓮、魚影與錦鯉、綠頭鴨、青蛙。都在 5 秒循環裡跑整數圈。
 import { hash, hex, mix, rng, shade } from '../../core/color.js';
+import { heading, project } from './motion.js';
 import { TAU, phase } from '../../core/math.js';
 import { ramp7 } from '../../sprites/library.js';
 import { speciesById } from '../../core/ecology.js';
@@ -59,8 +60,9 @@ export function buildLife(G) {
       const i = pickWater(i => depth[i] >= 4 * s);
       if (i < 0) break;
       const x = i % W, y = (i / W) | 0, ax = jitter(a0, a1) * s, ay = flat ? 1 : ax * Math.min(0.8, ry / rx * 1.2);
-      if (!loopOk(x, y, ax + 4 * s, ay)) continue;
-      list.push({ x, y, ax, ay, dir: R() < 0.5 ? 1 : -1, ph: R() * TAU, koi: R() < 0.4, hen: R() < 0.45, len: Math.max(5, Math.round(7 * persp(y))) });
+      const ang = flat ? heading(R, 40) : 0; // 鴨子：來回划水的方向可以斜（離水平最多 40°，身體是側面畫的）
+      if (flat ? ![-1, -0.5, 0, 0.5, 1].every(q => { const [dx, dy] = project(q * (ax + 4 * s), 0, ang); return loopOk(x + dx, y + dy, 0, 0); }) : !loopOk(x, y, ax + 4 * s, ay)) continue;
+      list.push({ x, y, ax, ay, ang, dir: R() < 0.5 ? 1 : -1, ph: R() * TAU, koi: R() < 0.4, hen: R() < 0.45, len: Math.max(5, Math.round(7 * persp(y))) });
       const f = list[list.length - 1]; // 錦鯉只出現在東亞的公園池塘；其他都是當地原生魚的水下暗影
       const native = pool.filter(p => p.kind !== 'fish:koi');
       f.koi = !!koiSp && (f.koi || !native.length);
@@ -99,9 +101,9 @@ function fishAt(f, t) {
   }
   return pts;
 }
-function duckAt(d, t) {
-  const a = phase(t, 1) + d.ph, c = Math.cos(a) * d.dir;
-  return { x: Math.round(d.x + Math.sin(a) * d.ax * d.dir), y: d.y, face: c >= 0 ? 1 : -1, fast: Math.abs(c) > 0.35 };
+function duckAt(d, t) { // 沿 d.ang 方向來回划（可以斜著往遠近划）
+  const a = phase(t, 1) + d.ph, c = Math.cos(a) * d.dir, [dx, dy] = project(Math.sin(a) * d.ax * d.dir, 0, d.ang || 0);
+  return { x: Math.round(d.x + dx), y: Math.round(d.y + dy), face: c * Math.cos(d.ang || 0) >= 0 ? 1 : -1, fast: Math.abs(c) > 0.35 };
 }
 const lilyDy = (S, l, t) => (S.st[6] && Math.sin(phase(t, 1) + l.ph) > 0.4 ? 1 : 0); // 步驟 6 時上下只動一個像素，彼此錯開
 

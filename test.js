@@ -170,7 +170,7 @@ assert.strictEqual(buildScene(DEFAULTS, 160, 90).period, SKY_LOOP);
     [{ ...DEFAULTS, horizon: 0, seed: 3, ...PALETTES.night, palette: 'night' }, 240],
     [{ ...DEFAULTS, steps: '135', seed: 99 }, 320],
   ];
-  const want = ['5ae86454fa20', 'bc90bbf7272c', '823d0817a08b', 'f74f8d45778f'];
+  const want = ['647a34a0ccb9',  'b4163e4ed70f',  'c0c84c321f4f',  '282001d7a892'];
   const got = cases.map(([cfg, W]) => {
     const H = Math.round(W * 9 / 16), S = buildScene(cfg, W, H), o = new Uint8ClampedArray(W * H * 4), h = createHash('sha1');
     for (const t of [0, 0.37, 1.9, 3.3, 4.7, 17.2, 41]) { renderFrame(S, o, t); h.update(o); }
@@ -302,7 +302,7 @@ console.log('ocean ok');
 
 // 海洋：三種主角都會出現（鯨魚只在海洋）；頂球的海豚停在原地，球永遠在海面上方
 {
-  const { ballPose, uOf } = await import('./src/scenes/pond/marine.js');
+  const { ballPose, uOf } = await import('./src/scenes/pond/marine.js'), { orbitPts } = await import('./src/scenes/pond/motion.js');
   const kinds = new Set();
   for (let seed = 1; seed <= 30; seed++) for (const m of frame({ ...DEFAULTS, habitat: 'ocean', seed }, 0).S.marine) kinds.add(m.kind);
   assert.deepStrictEqual([...kinds].sort(), ['dolphin', 'shark', 'whale'], 'ocean has dolphins, sharks and whales');
@@ -319,8 +319,8 @@ console.log('ocean ok');
   for (const habitat of ['coast', 'ocean']) for (let seed = 1; seed <= 20; seed++) {
     const S = frame({ ...DEFAULTS, habitat, seed }, 0).S;
     assert(S.marine.length, `${habitat} ${seed} still has sea life`);
-    for (const m of S.marine) for (let a = 0; a < 2 * Math.PI; a += 0.1) {
-      const i = Math.round(m.y + Math.sin(a) * m.ay) * S.W + Math.round(m.x + Math.cos(a) * (m.ax + m.len * 0.6));
+    for (const m of S.marine) for (const [x, y] of orbitPts(m.x, m.y, m.ang, m.ax + m.len * 0.6, m.ay + m.len * 0.2, 60)) { // 斜著游的整圈路線
+      const i = Math.round(y) * S.W + Math.round(x);
       assert(S.distW[i] >= (m.kind === 'whale' ? 24 : 16) - 1, `${m.kind} stays offshore (${habitat} seed ${seed})`);
     }
   }
@@ -443,3 +443,25 @@ console.log('halloween ok');
   assert.strictEqual(decodeConfig('tone=film').tone, 'film');
 }
 console.log('tone ok');
+
+// 會走動的地標（翻跟斗的小人、麋鹿）：整條路都踩在地上，5 秒後回到原位；鯨魚拍尾時停在原地
+{
+  const { travel } = await import('./src/scenes/pond/motion.js');
+  let movers = 0;
+  for (let seed = 1; seed <= 15; seed++) for (const cfg of [{ ...DEFAULTS, props: 'pa', kids: 10, seed }, { ...DEFAULTS, theme: 'xmas', seed }]) {
+    const S = buildScene(cfg, 320, 180);
+    for (const o of S.objs.filter(o => o.move)) {
+      movers++;
+      for (let t = 0; t < LOOP; t += 0.05) {
+        const m = o.move(t), x = Math.round(o.cx + m.dx), y = Math.round(o.base + m.dy);
+        assert(!S.water[y * S.W + x] && !S.path[y * S.W + x], `${o.item} walks on land (seed ${seed}, t ${t.toFixed(2)})`);
+      }
+      const a = o.move(0.3), b = o.move(0.3 + LOOP);
+      assert(Math.abs(a.dx - b.dx) < 1e-6 && Math.abs(a.dy - b.dy) < 1e-6 && a.flip === b.flip, `${o.item} loops`);
+    }
+  }
+  assert(movers > 20, `kids and reindeer move (${movers})`);
+  assert.strictEqual(travel(0.7, [[0.62, 0.94]]), travel(0.9, [[0.62, 0.94]]), 'stops hold still');
+  assert(Math.abs(travel(1, [[0.62, 0.94]]) - 1) < 1e-9, 'travel ends at 1');
+}
+console.log('movement ok');

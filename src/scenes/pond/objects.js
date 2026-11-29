@@ -209,16 +209,29 @@ export function swayDx(o, row, t, wind) {
 }
 
 // 依站立位置由後往前畫，花草樹木隨風擺動，火堆的火焰逐格跳動
+// 走動中的影子：腳下一個壓扁的橢圓，只壓暗地面
+function shadowAt({ W, H, water }, out, cx, base, w) {
+  const erx = Math.max(2, w * 0.45), ery = Math.max(1, erx * 0.35);
+  for (let y = Math.floor(base - ery + 1); y <= base + ery; y++) for (let x = Math.floor(cx - erx); x <= cx + erx; x++) {
+    if (x < 0 || y < 0 || x >= W || y >= H || water[y * W + x] || ((x - cx) / erx) ** 2 + ((y - base - ery * 0.3) / ery) ** 2 > 1) continue;
+    const o = (y * W + x) * 4;
+    for (let q = 0; q < 3; q++) out[o + q] = out[o + q] * 0.78;
+  }
+}
+
 export function paintObjects(S, out, { t, pset }) {
   const { W, H, cfg } = S;
   for (const o of S.objs) {
     const px = o.frame ? o.frames[o.frame(t)] : o.px; // 會動的物件（例如聖誕老人揮手）：同尺寸的多張畫格，依時間挑一張
+    // 會走動的（o.move(t) → { dx, dy, flip }）：整張平移、flip 以腳下 cx 為軸左右翻；影子跟著走（靜態影子不畫）
+    const m = o.move ? o.move(t) : null, mx = m ? Math.round(m.dx) : 0, my = m ? Math.round(m.dy) : 0;
+    if (m) shadowAt(S, out, o.cx + mx, o.base + my, o.w);
     for (let r = 0; r < o.h; r++) {
-      const y = o.y1 + r;
+      const y = o.y1 + r + my;
       if (y < 0 || y >= H) continue;
       const dx = swayDx(o, r, t, cfg.wind);
       for (let c = 0; c < o.w; c++) {
-        const p = (r * o.w + c) * 4, x = o.x1 + c + dx;
+        const p = (r * o.w + c) * 4, x = (m?.flip ? 2 * o.cx - (o.x1 + c) : o.x1 + c) + dx + mx;
         if (!px[p + 3] || x < 0 || x >= W) continue;
         const q = (y * W + x) * 4; out[q] = px[p]; out[q + 1] = px[p + 1]; out[q + 2] = px[p + 2];
       }
