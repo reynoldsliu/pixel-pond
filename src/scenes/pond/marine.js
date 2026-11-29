@@ -17,19 +17,20 @@ const BALL = [[230, 60, 60], [250, 250, 245], [70, 130, 230], [250, 210, 60]];
 const WHALE = [64, 72, 84], SHARK = [70, 78, 88], SPRAY = [236, 246, 250];
 
 export function buildMarine(S) {
-  const { cfg, W, hz, GH, s, wIdx, depth, water, sea, habitat } = S;
+  const { cfg, W, hz, GH, s, wIdx, depth, water, distW, sea, habitat } = S;
   if (!sea || !wIdx.length) return { marine: [] };
   const R = rng(cfg.seed * 23 + 11), roll = R();
   const kind = habitat === 'ocean' && roll < 0.3 ? 'whale' : roll < 0.65 ? 'dolphin' : 'shark';
   const n = kind === 'whale' ? 1 : kind === 'dolphin' ? 2 + ((R() * 2) | 0) : 1 + ((R() * 2) | 0);
   const ballAt = kind === 'dolphin' && R() * 100 < cfg.rare ? 0 : -1; // 低機率：第一隻海豚頂球
-  const ok = (x, y) => x >= 0 && x < W && water[Math.round(y) * W + Math.round(x)];
+  const offshore = (kind === 'whale' ? 24 : 16) * s; // 海洋動物待在外海：整圈路線都離岸這麼遠（不游到沙灘邊）
+  const ok = (x, y) => { const i = Math.round(y) * W + Math.round(x); return x >= 0 && x < W && water[i] && distW[i] >= offshore; };
   const list = [], z = Math.max(1, Math.round(s));
   for (let k = 0; k < n; k++) for (let tries = 0; tries < 300; tries++) {
     const i = wIdx[(R() * wIdx.length) | 0], x = i % W, y = (i / W) | 0;
     if (y < hz + GH * (kind === 'whale' ? 0.2 : 0.15) || y > hz + GH * 0.8 || depth[i] < 6 * s) continue;
     const len = Math.round({ dolphin: 14, shark: 20, whale: 42 }[kind] * s), ax = (kind === 'whale' ? 10 + R() * 6 : 14 + R() * 14) * s, ay = ax * 0.14;
-    if (![0, 1, 2, 3].every(q => ok(x + Math.cos(q * TAU / 4) * (ax + len * 0.6), y + Math.sin(q * TAU / 4) * ay))) continue;
+    if (![...Array(16).keys()].every(q => ok(x + Math.cos(q * TAU / 16) * (ax + len * 0.6), y + Math.sin(q * TAU / 16) * ay))) continue;
     if (list.some(m => Math.abs(m.y - y) < 6 * s && Math.abs(m.x - x) < m.ax + ax + len)) continue;
     // 同一群的時間只錯開一點點，看起來是一起游
     list.push({ x, y, ax, ay, dir: R() < 0.5 ? 1 : -1, off: kind === 'dolphin' ? k * 0.35 + R() * 0.2 : R() * LOOP, kind, ball: k === ballAt, z, len });

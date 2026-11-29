@@ -224,16 +224,17 @@ export function paintObjects(S, out, { t, pset }) {
       }
     }
     if (o.anim === 'fire') { // 每 0.1 秒換一格：中間高兩側低、隨機跳動，火心亮、往上變暗紅；偶爾飄出火星
+      // 火焰高度跟火堆寬度成正比（中間最高約半個火堆寬，像真的營火），火星飛到火焰上方一點
       const f = Math.floor(t * 10) % 50, fx = o.cx, fy = o.base - Math.round(o.h * 0.55), wf = Math.max(2, Math.round(o.w / 4.5));
       for (let c = -wf; c <= wf; c++) {
-        const hgt = Math.max(0, Math.round((wf * 1.9 - Math.abs(c) * 1.2 + hash(c + 9, f, 9) * wf * 1.3) * (o.w / 12)));
+        const hgt = Math.max(0, Math.round(wf * 1.5 - Math.abs(c) * 0.9 + hash(c + 9, f, 9) * wf * 0.7));
         for (let k = 0; k < hgt; k++) {
           const u = k / Math.max(1, hgt) + Math.abs(c) / (wf * 3);
           if (k === hgt - 1 && hash(c, f + k, 2) < 0.4) continue; // 火焰尖端忽隱忽現
           pset(fx + c, fy - k, FIRE[Math.min(4, Math.floor(u * 4.2))]);
         }
       }
-      if (hash(f, 1, 3) > 0.5) pset(fx + Math.round((hash(f, 2, 3) - 0.5) * wf * 2), fy - wf * 3 - (f % 4), FIRE[hash(f, 4, 3) > 0.5 ? 1 : 3]);
+      if (hash(f, 1, 3) > 0.5) pset(fx + Math.round((hash(f, 2, 3) - 0.5) * wf * 2), fy - Math.round(wf * 2.5) - (f % 3), FIRE[hash(f, 4, 3) > 0.5 ? 1 : 3]);
     }
     if (o.anim === 'smoke') { // 烤肉的煙：幾縷從烤網往上飄、左右搖擺、越高越淡（每個循環飄兩趟，接得起來）
       const z = Math.max(1, Math.round(o.w / 22)), n = 4;

@@ -170,7 +170,7 @@ assert.strictEqual(buildScene(DEFAULTS, 160, 90).period, SKY_LOOP);
     [{ ...DEFAULTS, horizon: 0, seed: 3, ...PALETTES.night, palette: 'night' }, 240],
     [{ ...DEFAULTS, steps: '135', seed: 99 }, 320],
   ];
-  const want = ['5ae86454fa20', '683e7c019955', '823d0817a08b', 'f74f8d45778f'];
+  const want = ['5ae86454fa20', 'bc90bbf7272c', '823d0817a08b', 'f74f8d45778f'];
   const got = cases.map(([cfg, W]) => {
     const H = Math.round(W * 9 / 16), S = buildScene(cfg, W, H), o = new Uint8ClampedArray(W * H * 4), h = createHash('sha1');
     for (const t of [0, 0.37, 1.9, 3.3, 4.7, 17.2, 41]) { renderFrame(S, o, t); h.update(o); }
@@ -315,6 +315,15 @@ console.log('ocean ok');
     checked++;
   }
   assert(checked, 'found a ball dolphin');
+  // 待在外海：整圈路線離岸至少 16 px（鯨魚 24 px），不游到沙灘邊
+  for (const habitat of ['coast', 'ocean']) for (let seed = 1; seed <= 20; seed++) {
+    const S = frame({ ...DEFAULTS, habitat, seed }, 0).S;
+    assert(S.marine.length, `${habitat} ${seed} still has sea life`);
+    for (const m of S.marine) for (let a = 0; a < 2 * Math.PI; a += 0.1) {
+      const i = Math.round(m.y + Math.sin(a) * m.ay) * S.W + Math.round(m.x + Math.cos(a) * (m.ax + m.len * 0.6));
+      assert(S.distW[i] >= (m.kind === 'whale' ? 24 : 16) - 1, `${m.kind} stays offshore (${habitat} seed ${seed})`);
+    }
+  }
 }
 console.log('marine ok');
 
