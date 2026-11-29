@@ -385,3 +385,18 @@ console.log('placement ok');
   for (const t of [0.3, 2.6]) assert.strictEqual(diff(frame(c, t).out, frame(c, t + SKY_LOOP).out), 0, `seamless bbq at ${t}`);
 }
 console.log('camping ok');
+
+// 鸕鷀（黑色身體 + 直立的脖子）只在池塘、湖泊，不在海域
+{
+  let n = 0;
+  for (const habitat of ['coast', 'ocean']) for (const [lat, lon] of [['', ''], [25, 121], [51, 0], [35, -120], [-33, 151]]) for (let seed = 1; seed <= 15; seed++) {
+    const S = buildScene({ ...DEFAULTS, habitat, lat, lon, birds: 3, seed }, 320, 180, null);
+    assert(!S.birds.some(b => b.type === 'cormorant'), `no cormorant at sea (${habitat} ${lat},${lon} seed ${seed})`);
+    n += S.birds.length;
+  }
+  assert(n > 100, `checked ${n} sea birds`);
+  let pond = 0;
+  for (let seed = 1; seed <= 40; seed++) pond += buildScene({ ...DEFAULTS, birds: 3, seed }, 320, 180, null).birds.some(b => b.type === 'cormorant');
+  assert(pond > 0, 'cormorants still live on ponds');
+}
+console.log('cormorant ok');
