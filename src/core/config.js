@@ -45,7 +45,7 @@ export function sanitize(c) {
   for (const k of COLOR_KEYS) if (!/^#[0-9a-f]{6}$/i.test(c[k])) c[k] = DEFAULTS[k];
   c.seed = Number.isFinite(+c.seed) ? Math.floor(+c.seed) : DEFAULTS.seed;
   c.steps = [...'123456'].filter(n => String(c.steps).includes(n)).join('');
-  c.props = [...'prftwam'].filter(n => String(c.props).includes(n)).join('');
+  c.props = [...'prftkbwam'].filter(n => String(c.props).includes(n)).join('');
   if (!Object.hasOwn(PALETTES, c.palette)) c.palette = DEFAULTS.palette;
   c.prompt = String(c.prompt).slice(0, 200);
   c.art = +c.art ? 1 : 0;

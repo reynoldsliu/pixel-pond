@@ -170,7 +170,7 @@ assert.strictEqual(buildScene(DEFAULTS, 160, 90).period, SKY_LOOP);
     [{ ...DEFAULTS, horizon: 0, seed: 3, ...PALETTES.night, palette: 'night' }, 240],
     [{ ...DEFAULTS, steps: '135', seed: 99 }, 320],
   ];
-  const want = ['5ae86454fa20', '87d41cadaac3', '823d0817a08b', 'f74f8d45778f'];
+  const want = ['5ae86454fa20', '683e7c019955', '823d0817a08b', 'f74f8d45778f'];
   const got = cases.map(([cfg, W]) => {
     const H = Math.round(W * 9 / 16), S = buildScene(cfg, W, H), o = new Uint8ClampedArray(W * H * 4), h = createHash('sha1');
     for (const t of [0, 0.37, 1.9, 3.3, 4.7, 17.2, 41]) { renderFrame(S, o, t); h.update(o); }
@@ -353,7 +353,7 @@ console.log('nessie ok');
 {
   let n = 0;
   for (const habitat of ['pond', 'lake', 'coast', 'ocean']) for (const horizon of [0, 0.45]) for (const [W, H] of [[320, 180], [480, 270], [180, 320]]) for (const theme of ['', 'xmas']) for (let seed = 1; seed <= 3; seed++) {
-    const S = buildScene({ ...DEFAULTS, habitat, horizon, theme, seed, props: 'prftwam', decor: 2, trees: 24 }, W, H, null);
+    const S = buildScene({ ...DEFAULTS, habitat, horizon, theme, seed, props: 'prftkbwam', decor: 2, trees: 24 }, W, H, null);
     for (const o of S.objs) {
       if (o.role === 'water' || o.role === 'shore') continue;
       const x = Math.round(o.cx), b = o.base, where = `${o.item || o.name} ${habitat} h${horizon} ${W}x${H} ${theme} seed ${seed} at ${x},${b}`;
@@ -366,3 +366,15 @@ console.log('nessie ok');
   assert(n > 1000, `checked ${n} objects`);
 }
 console.log('placement ok');
+
+// 地標：小帳篷、烤肉組（煙會動、循環接得起來）；網址與描述都認得
+{
+  assert.strictEqual(decodeConfig('props=kbx').props, 'kb');
+  assert.strictEqual(parsePrompt('湖邊露營烤肉').patch.props, 'kb');
+  assert(!parsePrompt('my intent is calm').patch.props, 'intent is not a tent');
+  const c = { ...DEFAULTS, props: 'kb', seed: 4 }, S = frame(c, 0).S;
+  assert.deepStrictEqual(S.objs.filter(o => o.role === 'feature').map(o => o.name).sort(), ['prop-feature-bbq', 'prop-feature-tent']);
+  assert(diff(frame(c, 0.3).out, frame(c, 1.4).out) > 0, 'bbq smoke moves');
+  for (const t of [0.3, 2.6]) assert.strictEqual(diff(frame(c, t).out, frame(c, t + SKY_LOOP).out), 0, `seamless bbq at ${t}`);
+}
+console.log('camping ok');

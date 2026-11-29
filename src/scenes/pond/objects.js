@@ -1,5 +1,6 @@
 // 場景物件：樹、畫框大樹、花草、岸邊蘆葦與石頭、水中石頭、地標。有素材圖就用素材圖，沒有的用途用程式畫。
 import { TAU, phase } from '../../core/math.js';
+import { LOOP } from '../../core/config.js';
 import { bayer, hash, hex, mix, shade } from '../../core/color.js';
 import { LIB } from '../../sprites/library.js';
 import { FIRE } from '../effects.js';
@@ -34,8 +35,8 @@ function speciesColors(C, sp, eco) {
   if (sp.id === 'prunus-yedoensis' && eco.blossom) return { ...C, foliage: [236, 170, 196] };
   return sp.color ? { ...C, foliage: mix(C.foliage, hex(sp.color), 0.5) } : C;
 }
-export const FEATURES = { r: ['prop-feature-ruin-pillar', 'prop-feature-ruin-wall'], f: ['prop-feature-campfire'], t: ['prop-feature-shovel', 'prop-feature-axe-stump', 'prop-feature-bucket'] };
-const featureLetter = name => (/ruin|temple|statue/.test(name) ? 'r' : /fire|camp/.test(name) ? 'f' : 't');
+export const FEATURES = { r: ['prop-feature-ruin-pillar', 'prop-feature-ruin-wall'], f: ['prop-feature-campfire'], t: ['prop-feature-shovel', 'prop-feature-axe-stump', 'prop-feature-bucket'], k: ['prop-feature-tent'], b: ['prop-feature-bbq'] };
+const featureLetter = name => (/ruin|temple|statue/.test(name) ? 'r' : /tent/.test(name) ? 'k' : /bbq|grill/.test(name) ? 'b' : /fire|camp/.test(name) ? 'f' : 't');
 const SWAY = { back: 1.5, ground: 1, shore: 1.5, water: 0, feature: 0, frame: 1.5, lip: 0.5 }; // 樹梢最大擺幅（px，風力 1）
 
 // 最近鄰縮放 k 倍（保留像素格），根部 (ax, 底列) 對齊 (x0, b)
@@ -152,16 +153,17 @@ export function buildObjects(G, art) {
     const i = pickWater(i => depth[i] >= 6 * s && (i / W | 0) > hz + GH * 0.12); // 不放在海平線上
     if (i >= 0) add(choose('water', persp(i / W) * jitter(0.6, 1.3)), i % W, (i / W) | 0, 'water');
   }
-  // 地標：遺跡 r、火堆 f、遺落工具 t，放在近側與左右的草地上，彼此分開
+  // 地標：遺跡 r、火堆 f、遺落工具 t、小帳篷 k、烤肉組 b，放在近側與左右的草地上，彼此分開
   const spots = [];
-  for (const L of sceneOk('feature', G) ? String(cfg.props).replace(/[^rft]/g, '') : '') {
+  const hidden = (x, y) => objs.some(o => o.role === 'frame' && o.base > y && x + 6 * s >= o.x1 && x - 6 * s < o.x1 + o.w && y >= o.y1); // 前景的畫框樹會擋住
+  for (const L of sceneOk('feature', G) ? String(cfg.props).replace(/[^rftkb]/g, '') : '') {
     const pool = items.filter(a => a.role === 'feature' && featureLetter(a.name) === L).sort(() => R() - 0.5);
     const names = [...FEATURES[L]].sort(() => R() - 0.5);
-    const count = L === 'f' ? 1 : 2;
+    const count = 'fkb'.includes(L) ? 1 : 2;
     for (let c = 0; c < count; c++) {
       for (let n = 0; n < 300; n++) {
         const x = (W * 0.06 + R() * W * 0.88) | 0, y = (cy - ry * 0.3 + R() * (H - cy + ry * 0.3 - 3)) | 0, i = y * W + x;
-        if (y < hz || y >= H || !rooted(x, y, 'feature') || path[i] || distL[i] < 5 * s || distL[i] > 45 * s || spots.some(p => Math.hypot(p[0] - x, p[1] - y) < 26 * s)) continue;
+        if (y < hz || y >= H || !rooted(x, y, 'feature') || path[i] || hidden(x, y) || distL[i] < 5 * s || distL[i] > 45 * s || spots.some(p => Math.hypot(p[0] - x, p[1] - y) < 26 * s)) continue;
         spots.push([x, y]);
         add(pool.length ? fromAsset(pool[c % pool.length], persp(y)) : fromLib(names[c % names.length], s * persp(y)), x, y, 'feature');
         break;
@@ -224,6 +226,14 @@ export function paintObjects(S, out, { t, pset }) {
         }
       }
       if (hash(f, 1, 3) > 0.5) pset(fx + Math.round((hash(f, 2, 3) - 0.5) * wf * 2), fy - wf * 3 - (f % 4), FIRE[hash(f, 4, 3) > 0.5 ? 1 : 3]);
+    }
+    if (o.anim === 'smoke') { // 烤肉的煙：幾縷從烤網往上飄、左右搖擺、越高越淡（每個循環飄兩趟，接得起來）
+      const z = Math.max(1, Math.round(o.w / 22)), n = 4;
+      for (let k = 0; k < n; k++) {
+        const u = (t / LOOP * 2 + k / n) % 1, y = o.y1 - 1 - Math.round(u * 12 * z), x = o.cx + Math.round(Math.sin(u * TAU + k * 1.7) * 2 * z * u);
+        if (hash(k, Math.floor(u * 24), 7) < u * 0.9) continue; // 越高越容易散掉
+        for (let d = 0; d < z; d++) { pset(x + d, y, [206, 206, 200]); if (u < 0.4) pset(x + d, y - 1, [186, 186, 182]); }
+      }
     }
   }
 }

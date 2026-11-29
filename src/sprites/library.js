@@ -1,6 +1,6 @@
 import { WHITE, bayer, hash, lum, mix, shade } from '../core/color.js';
 
-/* 程式繪製的素材庫：花草樹木、石頭、遺跡、遺落工具、火堆。
+/* 程式繪製的素材庫：花草樹木、石頭、遺跡、遺落工具、火堆、帳篷、烤肉組。
  * 每個產生器 (C, R, z) → sprite { w, h, px, ax }：最下面一列是地面（根部），ax 是根部所在欄。
  * 顏色跟著使用者配色走；統一左上受光，所以不做左右翻轉。
  * 純函式、不碰 DOM。 */
@@ -480,6 +480,47 @@ export function genBucket(C, R = Math.random, z = 1) {
   return b.done();
 }
 
+// 多邊形內：射線法
+const inPoly = (x, y, P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > y) !== (P[j][1] > y) && x < (P[j][0] - P[i][0]) * (y - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; };
+const fillPoly = (b, P, col) => {
+  const xs = P.map(p => p[0]), ys = P.map(p => p[1]);
+  for (let y = Math.floor(Math.min(...ys)); y <= Math.ceil(Math.max(...ys)); y++) for (let x = Math.floor(Math.min(...xs)); x <= Math.ceil(Math.max(...xs)); x++)
+    if (inPoly(x + 0.5, y + 0.5, P)) b.set(x, y, col(x, y));
+};
+// 小帳篷（斜前方看）：受光的正面三角、較暗的側面屋頂、深色門口（左半邊門簾捲起綁著）、屋脊亮線、營柱頂、拉繩與營釘
+export function genTent(C, R = Math.random, z = 1) {
+  const b = builder(), k = envK(C), F = ramp7(shade([[214, 110, 52], [62, 138, 128], [220, 176, 64]][(R() * 3) | 0], k)), Wd = ramp7(woodOf(C)), rope = shade([206, 200, 182], k);
+  const A = [-2 * z, -9 * z], B = [5 * z, -10 * z], fl = [-7 * z, 0], fr = [3 * z, 0], br = [9 * z, -1 * z];
+  fillPoly(b, [A, B, br, fr], (x, y) => pick7(F, -0.9 + (x - A[0]) / (11 * z) * -0.3 + (hash(x, y, 31) - 0.5) * 0.15)); // 側面：背光
+  fillPoly(b, [A, fr, fl], (x, y) => pick7(F, 0.35 - (x - fl[0]) / (10 * z) * 0.5 + (hash(x, y, 32) - 0.5) * 0.15)); // 正面：受光
+  fillPoly(b, [[-2 * z, -6 * z], [0.5 * z, 0], [-4.5 * z, 0]], () => pick7(F, -3)); // 門口
+  fillPoly(b, [[-2 * z, -6 * z], [-3.2 * z, -3 * z], [-4.5 * z, 0], [-3 * z, 0]], (x, y) => pick7(F, 0.7)); // 捲起的門簾
+  line(b, A[0], A[1], B[0], B[1], () => pick7(F, 1)); // 屋脊
+  line(b, A[0], A[1], fl[0], fl[1], () => pick7(F, 0.9));
+  b.set(A[0], A[1] - Math.max(1, z), pick7(Wd, 0.3)); // 營柱頂
+  line(b, A[0] - z, A[1] + z, -11 * z, 0, rope); line(b, br[0], br[1] - z, 12 * z, 0, rope); // 拉繩
+  b.set(-11 * z, 0, pick7(Wd, -0.6)); b.set(12 * z, 0, pick7(Wd, -0.6)); // 營釘
+  return b.done();
+}
+// 烤肉組：烤爐（金屬爐身、架上的香腸與肉串、炭火從烤網縫透出紅光）、四支腳、靠著的夾子、旁邊一個保冷箱；煙在 objects.js 每幀畫
+export function genBbq(C, R = Math.random, z = 1) {
+  const b = builder(), k = envK(C), M = ramp7(shade([84, 86, 92], k)), Mt = ramp7(metalOf(C)), Cb = ramp7(shade([58, 112, 176], k)), Wh = shade([232, 232, 226], k);
+  const hw = Math.round(5 * z), top = Math.round(-8 * z), bot = Math.round(-4 * z);
+  for (const lx of [-hw + 1, hw - 1]) for (let y = bot + 1; y <= 0; y++) b.set(lx, y, pick7(M, lx < 0 ? 0 : -1)); // 腳
+  for (let y = top + 1; y <= bot; y++) for (let x = -hw; x <= hw; x++) { // 爐身：圓弧底、左亮右暗
+    const ny = (y - top) / (bot - top), wx = hw - Math.round(ny * ny * 1.5 * z);
+    if (Math.abs(x) > wx) continue;
+    b.set(x, y, pick7(M, -x / hw * 0.8 + 0.2 - ny * 0.4));
+  }
+  for (let x = -hw; x <= hw; x++) b.set(x, top, (x + 40) % 2 ? pick7(Mt, 0.4) : hash(x, 3, 33) < 0.6 ? [236, 112, 44] : [150, 52, 30]); // 烤網與炭火紅光
+  const food = [[170, 82, 50], [190, 96, 56], [120, 160, 70], [214, 70, 60]];
+  for (let x = -hw + 1; x <= hw - 1; x++) if (hash(x, 5, 34) < 0.75) b.set(x, top - 1, shade(food[(hash(x, 6, 35) * food.length) | 0], k)); // 香腸、青椒、肉串
+  line(b, -hw - 2 * z, 0, -hw - 0.5 * z, top + z, () => pick7(Mt, 0.6)); // 夾子
+  const cx0 = hw + Math.round(2 * z), cw = Math.round(5 * z), chh = Math.round(4 * z); // 保冷箱
+  for (let y = -chh; y <= 0; y++) for (let x = cx0; x <= cx0 + cw; x++) b.set(x, y, y <= -chh + Math.max(1, Math.round(z)) ? Wh : pick7(Cb, (x === cx0 ? 0.6 : 0) - (x - cx0) / cw * 0.6));
+  return b.done({ anim: 'smoke' });
+}
+
 // 名稱 = <分類>-<用途>-<名字>，和 assets/ 的檔名規則一致
 export const LIB = {
   'flora-back-oak': genOak,
@@ -515,4 +556,6 @@ export const LIB = {
   'prop-feature-shovel': genShovel,
   'prop-feature-axe-stump': genAxeStump,
   'prop-feature-bucket': genBucket,
+  'prop-feature-tent': genTent,
+  'prop-feature-bbq': genBbq,
 };

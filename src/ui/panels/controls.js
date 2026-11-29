@@ -11,7 +11,7 @@ const STEP_UI = [
   '對岸泥土和草的倒影、水線輕輕挪動',
   '漣漪、偶爾一閃的亮點、落葉、荷葉浮動',
 ];
-const PROP_UI = [['p', '小徑'], ['r', '遺跡'], ['f', '火堆'], ['t', '遺落工具']];
+const PROP_UI = [['p', '小徑'], ['r', '遺跡'], ['f', '火堆'], ['t', '遺落工具'], ['k', '小帳篷'], ['b', '烤肉組']];
 const VIP_PROPS = [['w', '🎡 摩天輪（VIP）'], ['a', '🤸 翻跟斗的小人（VIP）'], ['m', '🍄 蘑菇愛心（VIP）']]; // VIP 才看得到（打開別人分享的網址時也顯示已開的）
 const PALETTE_NAMES = { forest: '森林（範例）', day: '白天', sunset: '黃昏', night: '夜晚', autumn: '秋天', sakura: '櫻花', winter: '冬天（雪地）' };
 const COLOR_UI = [['sky', '天空'], ['shallow', '淺水'], ['deep', '深水'], ['grass', '草地'], ['foliage', '樹葉']];
@@ -35,7 +35,7 @@ const SLIDERS = [
   ['width', '解析度（像素寬，越小越粗）', 16, 'out'],
   ['fps', 'FPS 上限（桌布建議 12–24 省電）', 1, 'out'],
 ];
-const HINT = '沒認出關鍵字，試試：黃昏、夜晚、秋天、櫻花、下雪、聖誕節、下雨、起風、平靜、森林、荷葉、大／小、波光、深水、花、荒涼、遺跡、火堆、工具';
+const HINT = '沒認出關鍵字，試試：黃昏、夜晚、秋天、櫻花、下雪、聖誕節、下雨、起風、平靜、森林、荷葉、大／小、波光、深水、花、荒涼、遺跡、火堆、工具、帳篷、烤肉';
 
 export function mountControls(app) {
   const add = (el, html) => el.insertAdjacentHTML('beforeend', html);

@@ -152,7 +152,7 @@ const EN = {
   '岸邊淺綠、濕泥壓暗、浪頭短亮線': 'Light green shallows, darker wet mud, short bright wave lines',
   '對岸泥土和草的倒影、水線輕輕挪動': 'Far-bank mud and grass reflections; the waterline shifts gently',
   '漣漪、偶爾一閃的亮點、落葉、荷葉浮動': 'Ripples, occasional glints, falling leaves, bobbing lily pads',
-  '小徑': 'Path', '遺跡': 'Ruins', '火堆': 'Campfire', '遺落工具': 'Lost tools',
+  '小徑': 'Path', '遺跡': 'Ruins', '火堆': 'Campfire', '遺落工具': 'Lost tools', '小帳篷': 'Small tent', '烤肉組': 'BBQ set',
   '森林（範例）': 'Forest (sample)', '白天': 'Day', '黃昏': 'Sunset', '夜晚': 'Night', '秋天': 'Autumn', '櫻花': 'Cherry blossom', '冬天（雪地）': 'Winter (snow)', '下雪': 'Snow', '聖誕節': 'Christmas',
   '天空': 'Sky', '淺水': 'Shallow', '深水': 'Deep', '草地': 'Grass', '樹葉': 'Foliage',
   '天空比例（0 = 俯瞰全是地面）': 'Sky share (0 = top-down, all ground)',
@@ -172,8 +172,8 @@ const EN = {
   '素材圖大小': 'Asset size',
   '解析度（像素寬，越小越粗）': 'Resolution (pixel width; smaller = chunkier)',
   'FPS 上限（桌布建議 12–24 省電）': 'FPS cap (12–24 saves power as a wallpaper)',
-  '沒認出關鍵字，試試：黃昏、夜晚、秋天、櫻花、下雪、聖誕節、下雨、起風、平靜、森林、荷葉、大／小、波光、深水、花、荒涼、遺跡、火堆、工具':
-    'No keywords recognized. Try: sunset, night, autumn, cherry, snow, Christmas, rain, wind, calm, forest, lily, big / small, sparkle, deep, flowers, barren, ruins, campfire, tools',
+  '沒認出關鍵字，試試：黃昏、夜晚、秋天、櫻花、下雪、聖誕節、下雨、起風、平靜、森林、荷葉、大／小、波光、深水、花、荒涼、遺跡、火堆、工具、帳篷、烤肉':
+    'No keywords recognized. Try: sunset, night, autumn, cherry, snow, Christmas, rain, wind, calm, forest, lily, big / small, sparkle, deep, flowers, barren, ruins, campfire, tools, tent, BBQ',
   '理解到：': 'Understood: ',
   '、': ', ',
   '水生動物': 'Water life', '俯瞰': 'Top-down', '大池塘': 'Big pond', '小池塘': 'Small pond', '波光': 'Glittering',
