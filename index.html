@@ -58,6 +58,9 @@
       <label>節日主題 <select id="theme" data-key="theme">
         <option value="">無</option><option value="snow">❄️ 下雪</option><option value="xmas">🎄 聖誕節（雪＋燈飾）</option>
       </select></label>
+      <label>天氣 <select id="weather" data-key="weather">
+        <option value="">自動（有地點時跟著即時天氣）</option><option value="clear">☀️ 晴</option><option value="cloudy">☁️ 多雲</option><option value="fog">🌫️ 霧</option><option value="rain">🌧️ 雨</option>
+      </select></label>
       <div id="colors"></div>
       <div data-sliders="scene"></div>
       <h3>地標</h3>
@@ -65,8 +68,10 @@
       <div id="vipBox" hidden>
         <h3>VIP</h3>
         <label>🤸 翻跟斗的小人數量 <output data-out="kids"></output><input type="range" data-key="kids" min="1" max="10" step="1"></label>
-        <label>低機率事件的機率（%）<input type="number" data-key="rare" min="0" max="100" step="1" inputmode="numeric"></label>
+        <label>低機率事件的機率（%）<input type="number" data-key="rare" min="0" max="100" step="1" inputmode="decimal"></label>
         <p class="hint">低機率事件：海豚頂球（海洋出現海豚時）、聖誕禮物單獨落在空地上。</p>
+        <label>尼斯湖水怪的機率（%）<input type="number" data-key="nessie" min="0" max="100" step="0.1" inputmode="decimal"></label>
+        <p class="hint">只在「大型湖泊、晚上、起霧」時才可能出現。機率在換場景時決定；這兩個機率只存在這台裝置，不寫進網址。</p>
       </div>
       <label>場景編號（seed）<input id="seed" type="number"></label>
     </details>

@@ -20,6 +20,8 @@ export const DEFAULTS = Object.assign({
   // 生態：habitat 水域類型；birds 鳥的多寡；lat/lon/elev/kp/place 選定的地點與它的氣候（空白 = 預設的溫帶歐亞）；
   // month 0 = 跟著今天；live 1 = 依當地時間與天氣即時換色；exclude = GBIF 附近查無紀錄而排除的物種
   habitat: 'pond', birds: 1, theme: '', lat: '', lon: '', elev: '', kp: '', place: '', month: 0, live: 0, exclude: '',
+  weather: '', // 手動天氣：'' = 跟著即時天氣（沒有就晴）、clear、cloudy、fog、rain
+  nessie: 0.1, // 尼斯湖水怪的機率 %（大型湖泊 + 晚上 + 霧），VIP 可調
   kids: 1, rare: 10, // kids：翻跟斗的小人有幾個；rare：低機率事件（海豚頂球、禮物單獨落在空地）的機率 %，VIP 可調
   gold: 0, // VIP 彩蛋：金色錦鯉（VIP 登入時自動打開，寫進網址，桌布與分享也帶著）
 }, PALETTES.forest);
@@ -35,7 +37,7 @@ export const RANGES = {
   birds: [0, 3], month: [0, 12],
   wind: [0, 3], speed: [0.2, 3], wobble: [0, 3], depth: [4, 30], ripples: [0, 2], sparkles: [0, 2], leaves: [0, 30],
   artSize: [0.4, 2.5], width: [160, 480], fps: [6, 60],
-  kids: [1, 10], rare: [0, 100], // VIP：翻跟斗的小人數量、低機率事件的機率（%）
+  kids: [1, 10], rare: [0, 100], nessie: [0, 100], // VIP：翻跟斗的小人數量、低機率事件的機率（%）
 };
 
 export function sanitize(c) {
@@ -54,6 +56,7 @@ export function sanitize(c) {
   c.kids = Math.round(c.kids);
   if (!['pond', 'lake', 'coast', 'ocean'].includes(c.habitat)) c.habitat = DEFAULTS.habitat;
   if (!Object.keys(THEMES).includes(c.theme)) c.theme = '';
+  if (!['', 'clear', 'cloudy', 'fog', 'rain'].includes(c.weather)) c.weather = '';
   // 地點：座標四捨五入到 0.1°（約 11 km），網址不會帶著精確位置
   const la = +c.lat, lo = +c.lon;
   if (c.lat === '' || c.lon === '' || !Number.isFinite(la) || !Number.isFinite(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180) Object.assign(c, { lat: '', lon: '', elev: '', kp: '', place: '' });
@@ -64,10 +67,17 @@ export function sanitize(c) {
   return c;
 }
 
-// 設定 ↔ 網址 query 字串：只寫跟預設不同的值，網址比較短
-export const encodeConfig = c => new URLSearchParams(Object.keys(DEFAULTS).filter(k => c[k] !== DEFAULTS[k]).map(k => [k, c[k]])).toString();
+// 設定 ↔ 網址 query 字串：只寫使用者選的、跟預設不同的值，網址比較短。
+//   顏色跟所選配色一樣就不寫（讀回來時由配色補上）；
+//   條件類的值不寫、也不讀：機率（rare、nessie）是 VIP 存在本機的偏好，金色錦鯉（gold）看登入的帳號
+const NOT_IN_URL = new Set(['rare', 'nessie', 'gold']);
+const palOf = c => PALETTES[Object.hasOwn(PALETTES, c.palette) ? c.palette : 'forest'];
+export const encodeConfig = c => new URLSearchParams(Object.keys(DEFAULTS)
+  .filter(k => !NOT_IN_URL.has(k) && String(c[k]) !== String(COLOR_KEYS.includes(k) ? palOf(c)[k] : DEFAULTS[k]))
+  .map(k => [k, c[k]])).toString();
 export function decodeConfig(query) {
-  const c = { ...DEFAULTS };
-  for (const [k, v] of new URLSearchParams(query)) if (Object.hasOwn(DEFAULTS, k)) c[k] = v;
+  const c = { ...DEFAULTS }, given = new Set();
+  for (const [k, v] of new URLSearchParams(query)) if (Object.hasOwn(DEFAULTS, k) && !NOT_IN_URL.has(k)) { c[k] = v; given.add(k); }
+  for (const k of COLOR_KEYS) if (!given.has(k)) c[k] = palOf(c)[k];
   return sanitize(c);
 }

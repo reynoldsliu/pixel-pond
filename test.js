@@ -152,7 +152,11 @@ assert.strictEqual(diff(frame(zoo, 0.5).out, frame(zoo, 0.5 + LOOP).out), 0, 'an
   const c = decodeConfig('trees=999&grass=red&props=zzrf&seed=abc&evil=1');
   assert(c.trees === RANGES.trees[1] && c.grass === DEFAULTS.grass && c.props === 'rf' && c.seed === DEFAULTS.seed && !('evil' in c), 'config sanitized');
   assert.strictEqual(encodeConfig({ ...DEFAULTS, trees: 3 }), 'trees=3');
-  assert.deepStrictEqual(decodeConfig(encodeConfig({ ...DEFAULTS, palette: 'night', wind: 2 })), sanitize({ ...DEFAULTS, palette: 'night', wind: 2 }));
+  assert.deepStrictEqual(decodeConfig(encodeConfig({ ...DEFAULTS, ...PALETTES.night, palette: 'night', wind: 2 })), sanitize({ ...DEFAULTS, ...PALETTES.night, palette: 'night', wind: 2 }));
+  // 網址精簡：顏色跟配色一樣不寫、VIP 的條件（機率、金色錦鯉）不寫也不讀
+  assert.strictEqual(encodeConfig({ ...DEFAULTS, ...PALETTES.night, palette: 'night', rare: 50, nessie: 3, gold: 1 }), 'palette=night');
+  assert.strictEqual(decodeConfig('palette=night&grass=%23ff0000').grass, '#ff0000');
+  assert.strictEqual(decodeConfig('palette=night').deep, PALETTES.night.deep);
 }
 // 每種場景都帶 period（錄影要錄整數圈）
 assert.strictEqual(buildScene({ ...DEFAULTS, horizon: 0 }, 160, 90).period, LOOP);
@@ -259,7 +263,7 @@ console.log('ok');
   assert.strictEqual(frame(fw, 0).S.fireworks.length, 4, 'four fireworks');
   assert(diff(frame(fw, 1.0).out, frame({ ...fw, theme: '' }, 1.0).out) > 20, 'fireworks visible');
   for (const t of [0, 1.3, 3.7]) assert.strictEqual(diff(frame(fw, t).out, frame(fw, t + SKY_LOOP).out), 0, `seamless fireworks at ${t}`);
-  assert.strictEqual(decodeConfig('theme=fireworks&gold=1').gold, 1);
+  assert.strictEqual(decodeConfig('theme=fireworks&gold=1').gold, 0); // 網址不能打開 VIP 彩蛋
   assert.strictEqual(decodeConfig('gold=abc').gold, 0);
 }
 console.log('vip ok');
@@ -292,6 +296,55 @@ console.log('vip landmarks ok');
   assert(diff(frame(sea, 0.5).out, frame({ ...sea, habitat: 'ocean' }, 0.5).out) === 0);
   const kids = frame({ ...DEFAULTS, props: 'pa', kids: 10 }, 0).S.objs.filter(o => o.item === 'kid').length;
   assert(kids >= 8, `up to 10 kids (${kids})`);
-  assert.strictEqual(decodeConfig('kids=99&rare=-5').kids, 10); assert.strictEqual(decodeConfig('rare=-5').rare, 0);
+  assert.strictEqual(decodeConfig('kids=99&rare=-5').kids, 10); assert.strictEqual(decodeConfig('rare=50&nessie=9').rare, DEFAULTS.rare); assert.strictEqual(sanitize({ ...DEFAULTS, rare: -5 }).rare, 0);
 }
 console.log('ocean ok');
+
+// 海洋：三種主角都會出現（鯨魚只在海洋）；頂球的海豚停在原地，球永遠在海面上方
+{
+  const { ballPose, uOf } = await import('./src/scenes/pond/marine.js');
+  const kinds = new Set();
+  for (let seed = 1; seed <= 30; seed++) for (const m of frame({ ...DEFAULTS, habitat: 'ocean', seed }, 0).S.marine) kinds.add(m.kind);
+  assert.deepStrictEqual([...kinds].sort(), ['dolphin', 'shark', 'whale'], 'ocean has dolphins, sharks and whales');
+  for (let seed = 1; seed <= 30; seed++) assert(!frame({ ...DEFAULTS, habitat: 'coast', seed }, 0).S.marine.some(m => m.kind === 'whale'), 'no whales at the coast');
+  let checked = 0;
+  for (let seed = 1; seed <= 30 && !checked; seed++) {
+    const m = frame({ ...DEFAULTS, habitat: 'ocean', seed, rare: 100 }, 0).S.marine.find(m => m.ball);
+    if (!m) continue;
+    for (let u = 0; u < 1; u += 0.005) { const { ballY } = ballPose(m, u); assert(ballY + m.z < m.y, `ball stays above the sea (u=${u.toFixed(3)})`); }
+    checked++;
+  }
+  assert(checked, 'found a ball dolphin');
+}
+console.log('marine ok');
+
+// 天氣：霧、雨、多雲都能無縫循環；雨會下雨滴；手動天氣優先於即時天氣
+{
+  const { wxOf, cloudCut } = await import('./src/scenes/pond/weather.js');
+  assert.strictEqual(wxOf({ weather: '', wxLive: 'rain' }), 'rain');
+  assert.strictEqual(wxOf({ weather: 'fog', wxLive: 'rain' }), 'fog');
+  assert(cloudCut({ weather: 'cloudy' }) < cloudCut({ weather: 'clear' }), 'cloudy = more clouds');
+  for (const weather of ['fog', 'rain', 'cloudy']) {
+    const c = { ...DEFAULTS, weather, seed: 4 };
+    for (const t of [0, 2.2]) assert.strictEqual(diff(frame(c, t).out, frame(c, t + SKY_LOOP).out), 0, `seamless ${weather} at ${t}`);
+    assert(diff(frame(c, 1).out, frame(DEFAULTS, 1).out) > 0, `${weather} changes the picture`);
+  }
+  assert(frame({ ...DEFAULTS, weather: 'rain' }, 0).S.rain.length > 0, 'rain has drops');
+  assert.strictEqual(decodeConfig('weather=snowstorm').weather, '');
+}
+console.log('weather ok');
+
+// 尼斯湖水怪：只在「大型湖泊 + 晚上 + 霧」；機率 0 不出現；會動、循環接得起來
+{
+  const night = { ...DEFAULTS, ...PALETTES.night, palette: 'night', habitat: 'lake', weather: 'fog', nessie: 100 };
+  let seen = 0;
+  for (let seed = 1; seed <= 10; seed++) seen += !!frame({ ...night, seed }, 0).S.nessie;
+  assert(seen >= 8, `nessie appears when allowed (${seen}/10)`);
+  for (const no of [{ habitat: 'pond' }, { habitat: 'ocean' }, { weather: 'clear' }, { weather: 'rain' }, { ...PALETTES.forest, palette: 'forest' }, { nessie: 0 }])
+    for (let seed = 1; seed <= 5; seed++) assert(!frame({ ...night, ...no, seed }, 0).S.nessie, `no nessie with ${JSON.stringify(no).slice(0, 40)}`);
+  const c = { ...night, seed: [1, 2, 3, 4, 5].find(seed => frame({ ...night, seed }, 0).S.nessie) };
+  for (const t of [0.3, 2.5, 4.4]) assert.strictEqual(diff(frame(c, t).out, frame(c, t + SKY_LOOP).out), 0, `seamless nessie at ${t}`);
+  assert(diff(frame(c, 2).out, frame({ ...c, nessie: 0 }, 2).out) > 0, 'nessie is drawn');
+  assert.strictEqual(DEFAULTS.nessie, 0.1);
+}
+console.log('nessie ok');

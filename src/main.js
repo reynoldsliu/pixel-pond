@@ -1,6 +1,6 @@
 // 進入點：組裝 App（狀態 + 事件），再把各面板掛上去。面板之間不互相引用，只透過 app 溝通。
 // 所有設定都在網址 hash 裡，所以「分享」和「設成桌布」都只是一條 URL。
-import { sanitize, encodeConfig, decodeConfig, buildScene, buildPhotoScene } from './index.js';
+import { DEFAULTS, sanitize, encodeConfig, decodeConfig, buildScene, buildPhotoScene } from './index.js';
 import { $ } from './ui/dom.js';
 import { ArtLibrary, loadFolder } from './ui/art-library.js';
 import { Stage } from './ui/stage.js';
@@ -15,6 +15,9 @@ import { deriveConfig, fetchWeather } from './ui/realworld.js';
 import { lang, setLang, t, translateDom } from './ui/i18n.js';
 import { mountTour } from './ui/tour.js';
 import { VERSION, DATE } from './version.js';
+
+// VIP 在這台裝置上調的機率（低機率事件、尼斯湖水怪）
+const vipPrefs = () => { try { const p = JSON.parse(localStorage.getItem('vipPrefs')) || {}; return { rare: p.rare ?? DEFAULTS.rare, nessie: p.nessie ?? DEFAULTS.nessie }; } catch { return { rare: DEFAULTS.rare, nessie: DEFAULTS.nessie }; } };
 
 // 事件：config（設定變了）、scene（場景重建了）、photo（照片換了）
 class App extends EventTarget {
@@ -31,15 +34,21 @@ class App extends EventTarget {
   setVip(on) {
     if (this.vip === on) return;
     this.vip = on;
+    try { localStorage.setItem('vip', on ? '1' : '0'); } catch { /* 無痕模式 */ } // 桌布模式沒有登入面板，靠這個記得
     this.cfg.gold = on ? 1 : 0;
+    Object.assign(this.cfg, on ? vipPrefs() : { rare: DEFAULTS.rare, nessie: DEFAULTS.nessie }); // 機率是 VIP 自己的偏好，不在網址裡
     if (!on && this.cfg.theme === 'fireworks') this.cfg.theme = '';
     if (!on) this.cfg.props = this.cfg.props.replace(/[wam]/g, ''); // VIP 地標
     this.#emit('vip');
     this.apply();
   }
 
+  #seen = null; // 上次 apply 的設定物件：換成新物件（載入作品、重設）時要補回 VIP 的值
   apply() {
+    if (this.vip) { if (this.cfg !== this.#seen) Object.assign(this.cfg, vipPrefs()); this.cfg.gold = 1; }
+    this.#seen = this.cfg;
     sanitize(this.cfg);
+    if (this.vip) try { localStorage.setItem('vipPrefs', JSON.stringify({ rare: this.cfg.rare, nessie: this.cfg.nessie })); } catch { /* 無痕模式 */ }
     if (!this.wallpaper) history.replaceState(null, '', '#' + encodeConfig(this.cfg));
     this.#emit('config');
     this.rebuild();
@@ -85,7 +94,10 @@ globalThis.pixelPond = app; // 方便在主控台除錯
 document.body.classList.toggle('wp', app.wallpaper);
 addEventListener('hashchange', () => location.reload()); // 手動改網址時重讀設定（replaceState 不會觸發）
 
-if (app.wallpaper) addEventListener('resize', () => app.rebuild());
+if (app.wallpaper) {
+  addEventListener('resize', () => app.rebuild());
+  try { if (localStorage.getItem('vip') === '1') app.setVip(true); } catch { /* 無痕模式 */ } // 桌布：沿用這台裝置上次登入的 VIP 彩蛋
+}
 else {
   translateDom();
   const langBtn = () => { $('lang').textContent = lang === 'en' ? '中文' : 'English'; $('ver').textContent = `v${VERSION} · ${t('作者首頁')} ↗`; };

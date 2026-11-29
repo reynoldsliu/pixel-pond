@@ -6,6 +6,7 @@ import { rng, shade } from '../../core/color.js';
 import { builder, envK } from '../../sprites/library.js';
 import { placeSprite, castShadows } from './objects.js';
 import { frames } from './holiday.js';
+import { sceneOk, groundOk } from './rules.js';
 
 // 摩天輪（2 倍大）：A 字支架站在地上，輪框、16 根輻條跟著轉，8 個車廂（紅黃交錯）永遠朝下掛著。
 // 紅黃交錯 → 轉 90° 畫面就一樣，所以 12 格畫 90°，每循環轉 90°。
@@ -75,18 +76,19 @@ function heart(k, i) {
 
 export function buildVip(S) {
   const { cfg, W, H, objs, s, cy, ry, water, path, distL, C } = S;
-  const want = [...'wam'].filter(L => String(cfg.props).includes(L));
+  const ITEM = { w: 'wheel', a: 'kid', m: 'heart' };
+  const want = [...'wam'].filter(L => String(cfg.props).includes(L) && sceneOk(ITEM[L], S)); // 不合場景（例如海洋、沙漠裡的蘑菇）就不放
   if (!want.length || !water) return {};
   const R = rng(cfg.seed * 13 + 5), k = envK(C), zoom = Math.max(1, Math.round(s));
   const taken = objs.filter(o => o.role === 'feature' || o.role === 'xmas').map(o => [o.cx, o.base]);
   const land = (x, y) => x >= 0 && x < W && y >= 0 && y < H && !water[y * W + x] && !path[y * W + x];
-  const spot = (gap, fits = () => true) => {
+  const spot = (gap, fits = () => true, item) => {
     for (let n = 0; n < 600; n++) { // 先找池子近側與左右、離岸不遠的草地；大湖時近側沒地，就放寬到任何看得到的地面
       const near = n < 300, top = near ? cy - ry * 0.3 : S.hz + 14 * s;
       const x = (W * (0.08 + R() * 0.84)) | 0, y = (top + R() * (H - 3 - top)) | 0, i = y * W + x;
       const loose = n >= 450; // 最後再放寬：靠岸、靠近別的地標也行，只要在地上
       if (y >= H || water[i] || path[i] || distL[i] < (loose ? 1 : 4 * s) || (near && distL[i] > 50 * s) || taken.some(p => Math.hypot(p[0] - x, p[1] - y) < gap * s * (loose ? 0.5 : 1))) continue;
-      if (!fits(x, y)) continue;
+      if (!fits(x, y) || !groundOk(item, S, i)) continue;
       const hidden = objs.some(o => o.sway && o.base > y && o.y1 < y && o.x1 < x + 12 * zoom && o.x1 + o.w > x - 12 * zoom); // 前面有樹會擋住
       if (hidden && n < 450) continue;
       taken.push([x, y]);
@@ -102,7 +104,7 @@ export function buildVip(S) {
   if (want.includes('w')) {
     const night = k < 0.7, f = frames(Array.from({ length: 12 }, (_, i) => wheel(k, i / 12 * TAU / 4, i, night)));
     const tall = f[0].h * zoom + 2; // 整座摩天輪要在畫面裡（頂端不被切掉）
-    const fits = (x, y) => y - tall >= 0 && land(x, y) && land(x - 18 * zoom, y) && land(x + 18 * zoom, y) && !taken.some(p => Math.hypot(p[0] - x, p[1] - y) < 30 * s);
+    const fits = (x, y) => y - tall >= 0 && land(x, y) && groundOk('wheel', S, y * W + x) && land(x - 18 * zoom, y) && land(x + 18 * zoom, y) && !taken.some(p => Math.hypot(p[0] - x, p[1] - y) < 30 * s);
     const where = () => { // 2 倍大：先放對岸（池子後面、襯著天空），再放左右兩側，都不擋住水面中間；都放不下才放近側
       for (let n = 0; n < 600; n++) {
         const side = n >= 300, x = side ? (W * (R() < 0.5 ? 0.04 + R() * 0.14 : 0.82 + R() * 0.14)) | 0 : (W * (0.1 + R() * 0.8)) | 0;
@@ -111,7 +113,7 @@ export function buildVip(S) {
         taken.push([x, y]);
         return [x, y];
       }
-      return spot(44);
+      return spot(44, undefined, 'wheel');
     };
     put(f, t => Math.floor(t / LOOP * 12) % 12, where(), 'wheel');
   }
@@ -121,13 +123,13 @@ export function buildVip(S) {
     for (let n = 0; n < cfg.kids; n++) { // 最多 10 個小人：衣服、髮色不同，翻的時間錯開
       const shirt = SHIRTS[(R() * SHIRTS.length) | 0], hair = HAIR[(R() * HAIR.length) | 0], off = R() * LOOP / 2;
       const f = frames(KID_STEPS.map(([, pose, lift]) => kid(k, g[pose], lift, shirt, hair)));
-      put(f, t => { const u = (t + off) % (LOOP / 2); return KID_STEPS.findIndex(([end]) => u < end); }, spot(n ? 9 : 18), 'kid');
+      put(f, t => { const u = (t + off) % (LOOP / 2); return KID_STEPS.findIndex(([end]) => u < end); }, spot(n ? 9 : 18, undefined, 'kid'), 'kid');
     }
   }
   if (want.includes('m')) {
     const f = frames(Array.from({ length: HEART_F }, (_, i) => heart(k, i)));
-    const z = zoom, onLand = (x, y) => [[0, -12], [-17, -12], [17, -12], [0, -24], [0, -2], [-10, -20], [10, -20], [-10, -5], [10, -5]].every(([dx, dy]) => land(x + dx * z, y + dy * z)); // 整顆愛心都在草地上
-    put(f, t => Math.floor(t / LOOP * HEART_F) % HEART_F, spot(26, onLand), 'heart', false);
+    const z = zoom, onLand = (x, y) => [[0, -12], [-17, -12], [17, -12], [0, -24], [0, -2], [-10, -20], [10, -20], [-10, -5], [10, -5]].every(([dx, dy]) => { const X = x + dx * z, Y = y + dy * z; return land(X, Y) && groundOk('heart', S, Y * W + X); }); // 整顆愛心都在草地上
+    put(f, t => Math.floor(t / LOOP * HEART_F) % HEART_F, spot(26, onLand, 'heart'), 'heart', false);
   }
   castShadows(S, added.filter(o => o.shadow));
   objs.push(...added);

@@ -13,18 +13,22 @@ import { buildLife, toneLife, paintLife } from './life.js';
 import { buildBirds, toneBirds, paintBirds } from './birds.js';
 import { buildVip } from './vip.js';
 import { buildMarine, toneMarine, paintMarine } from './marine.js';
+import { weatherColors, buildWeather, paintRain, paintFog } from './weather.js';
+import { buildNessie, toneNessie, paintNessie } from './nessie.js';
 import { snowColors, buildHoliday, paintLights, paintSleigh, paintSnow, paintFireworks } from './holiday.js';
 
 // art（選填）：{ items: [{ category, role, name, sprite }], ground: { w, h, px } }
 export function buildScene(cfg, W, H, art) {
-  const S = buildLayout(snowColors(cfg), W, H); // 雪地主題：不管配色從哪來（關鍵字、地點的即時天色），地面都換成雪
+  const S = buildLayout(snowColors(weatherColors(cfg)), W, H); // 天氣與雪地主題：不管配色從哪來（關鍵字、地點的即時天色），天空變灰、地面換成雪
   Object.assign(S, buildTerrain(S, art));
   Object.assign(S, buildWaterTones(S));
   Object.assign(S, buildObjects(S, art));
   Object.assign(S, buildWaterDetails(S));
   Object.assign(S, buildLife(S));
   Object.assign(S, buildBirds(S));
-  Object.assign(S, buildMarine(S)); // 海豚或鯊魚（只在海岸、海洋）
+  Object.assign(S, buildMarine(S)); // 海豚、鯊魚或鯨魚（只在海岸、海洋）
+  Object.assign(S, buildWeather(S));
+  Object.assign(S, buildNessie(S)); // 尼斯湖水怪（大型湖泊、晚上、起霧，極低機率）
   S.period = S.hz && !cfg.phone ? SKY_LOOP : LOOP; // 一個完整循環的秒數：有天空時要等雲飄回原位（phone：手機桌布，雲不動，15 秒影片才接得起來）
   Object.assign(S, buildHoliday(S));
   buildVip(S); // VIP 彩蛋地標（摩天輪、翻跟斗的小人、蘑菇愛心），加進 objs
@@ -32,8 +36,8 @@ export function buildScene(cfg, W, H, art) {
   return S;
 }
 
-const TONE_PASSES = [toneBankReflection, toneTreeReflection, toneSwell, toneShore, toneSurf, toneSurfaceLife, toneLife, toneMarine, toneBirds];
-const PAINT_PASSES = [paintClouds, paintFireworks, paintSleigh, paintWaterline, paintSwash, paintLife, paintMarine, paintObjects, paintLights, paintBirds, paintLeaves, paintSnow];
+const TONE_PASSES = [toneBankReflection, toneTreeReflection, toneSwell, toneShore, toneSurf, toneSurfaceLife, toneLife, toneMarine, toneNessie, toneBirds];
+const PAINT_PASSES = [paintClouds, paintFireworks, paintSleigh, paintWaterline, paintSwash, paintLife, paintMarine, paintNessie, paintObjects, paintLights, paintBirds, paintLeaves, paintSnow, paintRain, paintFog];
 
 // 每幀只依時間決定：同一個 t 永遠同一張圖
 export function renderPond(S, out, time) {

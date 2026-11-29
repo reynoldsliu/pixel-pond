@@ -1,5 +1,6 @@
 // 地面與天空：小徑、草地（或地面底圖）、土坡、岸泥、濕地；地平線以上的漸層天空、遠方林線、會飄的雲
 import { WHITE, bayer, hash, mix, shade } from '../../core/color.js';
+import { cloudCut } from './weather.js';
 import { SKY_LOOP } from '../../core/config.js';
 import { vnoise, vnoiseP } from '../../core/math.js';
 
@@ -114,7 +115,7 @@ function buildSky({ cfg, W, H, N, s, R, C, hz, jitter, water, sea }, land, kind)
   // 雲：大塊 + 小塊雜訊疊出積雲輪廓，頂端受光、底部一條陰影
   const cells = Math.max(3, Math.round(W / (34 * s))), cw = W / cells;
   const cv = (x, y) => (vnoiseP(x / cw, y / (7 * s), cfg.seed + 9, cells) + (vnoiseP(x / (cw / 4), y / (3 * s), cfg.seed + 10, cells * 4) - 0.5) * 0.35)
-    * (1 - Math.abs(y / hz - 0.32) * 2) - 0.52;
+    * (1 - Math.abs(y / hz - 0.32) * 2) - cloudCut(cfg); // 雲量跟著天氣：多雲、下雨時門檻低、雲多
   for (let y = 0; y < hz; y++) for (let x = 0; x < W; x++)
     if (cv(x, y) > 0) cloudT[y * W + x] = cv(x, y + 2 * s) <= 0 ? 1 : cv(x, y - 1.5 * s) <= 0 ? 3 : 2;
   return { skyOpen, cloudT };

@@ -35,6 +35,8 @@ export async function gbifCount(sci, lat, lon, km = 100) {
 
 // WMO 天氣代碼 → 中文與畫面效果（漣漪、風）
 const WMO = [[0, '晴'], [3, '多雲'], [48, '霧'], [57, '毛毛雨'], [67, '雨'], [77, '雪'], [82, '陣雨'], [86, '陣雪'], [99, '雷雨']];
+// WMO 代碼 → 畫面的天氣種類（雪交給節日主題，這裡當多雲）
+export const wxKind = code => (code === 45 || code === 48 ? 'fog' : (code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95 ? 'rain' : code >= 2 ? 'cloudy' : 'clear');
 export const weatherLabel = code => (WMO.find(([max]) => code <= max) || WMO[0])[1];
 export function weatherEffect(w) {
   const rain = (w.code >= 51 && w.code <= 67) || (w.code >= 80 && w.code <= 82) || w.code >= 95;
@@ -59,6 +61,6 @@ export function deriveConfig(cfg, w) {
   const now = localTime(cfg, w), month = cfg.month || now.getUTCMonth() + 1;
   const eco = ecology.ecosystem({ ...cfg, month });
   const d = { ...cfg, ...ecology.ecoPalette(eco, ecology.sunElevation(new Date(), +cfg.lat, +cfg.lon)), month, eco };
-  if (cfg.live && w) Object.assign(d, weatherEffect(w));
+  if (cfg.live && w) Object.assign(d, weatherEffect(w), { wxLive: wxKind(w.code) });
   return d;
 }

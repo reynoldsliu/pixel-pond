@@ -6,6 +6,7 @@ import { TAU } from '../../core/math.js';
 import { hash, hex, mix, rng, shade } from '../../core/color.js';
 import { builder, envK } from '../../sprites/library.js';
 import { swayDx, placeSprite, castShadows } from './objects.js';
+import { groundOk } from './rules.js';
 
 const toHex = c => '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
 const LIGHTS = [[255, 74, 60], [255, 212, 84], [126, 226, 120], [110, 172, 255]];
@@ -172,10 +173,10 @@ export function buildHoliday(S) {
 
   // 地上的東西：草地上、不在水裡或小徑上、離岸不遠、彼此分開
   const { s, cy, ry, water, path, distL, C } = S, k = envK(C), zoom = Math.max(1, Math.round(s)), taken = [];
-  const spot = (x0 = 0.06, x1 = 0.94) => {
+  const spot = (x0 = 0.06, x1 = 0.94, item = 'gift') => {
     for (let n = 0; n < 300; n++) {
       const x = (W * (x0 + R() * (x1 - x0))) | 0, y = (cy - ry * 0.3 + R() * (H - cy + ry * 0.3 - 3)) | 0, i = y * W + x;
-      if (y >= H || water[i] || path[i] || distL[i] < 4 * s || distL[i] > 45 * s || taken.some(p => Math.hypot(p[0] - x, p[1] - y) < 16 * s)) continue;
+      if (y >= H || water[i] || path[i] || distL[i] < 4 * s || distL[i] > 45 * s || !groundOk(item, S, i) || taken.some(p => Math.hypot(p[0] - x, p[1] - y) < 16 * s)) continue;
       taken.push([x, y]);
       return [x, y];
     }

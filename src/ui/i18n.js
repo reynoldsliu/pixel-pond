@@ -282,9 +282,12 @@ const EN = {
   '請長按網址複製': 'Long-press the URL to copy', '💾 儲存影片': '💾 Save video',
   // ---------- 節日主題與分享 ----------
   '節日主題': 'Holiday theme', '無': 'None', '❄️ 下雪': '❄️ Snow', '🎄 聖誕節（雪＋燈飾）': '🎄 Christmas (snow + lights)', '🎆 煙火（VIP 限定）': '🎆 Fireworks (VIP only)',
-  '✨ VIP 彩蛋已解鎖：池塘裡的金色錦鯉、節日主題「🎆 煙火」、地標「摩天輪、翻跟斗的小人、蘑菇愛心」': '✨ VIP perks unlocked: a golden koi, the "🎆 Fireworks" theme, and landmarks: Ferris wheel, tumbling kid, mushroom heart',
+  '✨ VIP 彩蛋已解鎖：池塘裡的金色錦鯉、節日主題「🎆 煙火」、地標「摩天輪、翻跟斗的小人、蘑菇愛心」，還能調低機率事件與尼斯湖水怪的機率': '✨ VIP perks unlocked: a golden koi, the "🎆 Fireworks" theme, and landmarks: Ferris wheel, tumbling kid, mushroom heart; plus adjustable chances for rare events and the Loch Ness monster',
   '🤸 翻跟斗的小人數量': '🤸 Number of tumbling kids', '低機率事件的機率（%）': 'Rare event chance (%)',
   '低機率事件：海豚頂球（海洋出現海豚時）、聖誕禮物單獨落在空地上。': 'Rare events: a dolphin balancing a ball (when dolphins appear at sea), a Christmas gift lying alone in a clearing.',
+  '天氣': 'Weather', '自動（有地點時跟著即時天氣）': 'Auto (live weather when a place is set)', '☀️ 晴': '☀️ Clear', '☁️ 多雲': '☁️ Cloudy', '🌫️ 霧': '🌫️ Fog', '🌧️ 雨': '🌧️ Rain',
+  '起霧': 'Fog', '多雲': 'Cloudy', '尼斯湖水怪的機率（%）': 'Loch Ness monster chance (%)',
+  '只在「大型湖泊、晚上、起霧」時才可能出現。機率在換場景時決定；這兩個機率只存在這台裝置，不寫進網址。': 'Only possible on a large lake, at night, in fog. Chances are rolled when the scene changes; both chances stay on this device and are not put in the link.',
   '🎡 摩天輪（VIP）': '🎡 Ferris wheel (VIP)', '🤸 翻跟斗的小人（VIP）': '🤸 Tumbling kid (VIP)', '🍄 蘑菇愛心（VIP）': '🍄 Mushroom heart (VIP)',
   '🎄 試試聖誕模式': '🎄 Try Christmas mode', '聖誕節的夜晚，下著雪': 'Christmas night, snowing',
   '📤 分享給朋友': '📤 Share with friends', '我做了一張會動的像素池塘，點開可以一起玩：': 'I made a living pixel pond — open it and play:',
