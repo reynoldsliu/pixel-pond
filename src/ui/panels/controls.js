@@ -50,7 +50,10 @@ export function mountControls(app) {
     const el = e.target, cfg = app.cfg;
     if (el.dataset.step) cfg.steps = [...document.querySelectorAll('[data-step]:checked')].map(c => c.dataset.step).join('');
     else if (el.dataset.prop) cfg.props = [...document.querySelectorAll('[data-prop]:checked')].map(c => c.dataset.prop).join('');
-    else if (el.dataset.key) cfg[el.dataset.key] = el.type === 'range' ? +el.value : el.value;
+    else if (el.dataset.key) {
+      cfg[el.dataset.key] = el.type === 'range' ? +el.value : el.value;
+      if (el.id === 'theme' && el.value === 'fireworks') Object.assign(cfg, PALETTES.night, { palette: 'night' }); // 煙火配夜空才看得清楚
+    }
     else if (el.id === 'palette') Object.assign(cfg, PALETTES[el.value], { palette: el.value });
     else if (el.id === 'seed') cfg.seed = +el.value;
     else if (el.id === 'art') cfg.art = el.checked ? 1 : 0;
@@ -80,8 +83,20 @@ export function mountControls(app) {
   $('dice').onclick = () => { app.cfg.seed = Math.floor(Math.random() * 1e5); app.apply(); };
   $('reset').onclick = () => { app.cfg = { ...DEFAULTS }; $('prompt').value = ''; app.apply(); };
 
+  // 🎆 煙火：VIP 才出現在選單（打開別人分享的煙火網址時也顯示，選單才對得上）
+  const fireworksOption = () => {
+    const sel = $('theme'), show = app.vip || app.cfg.theme === 'fireworks';
+    let opt = sel.querySelector('option[value="fireworks"]');
+    if (show && !opt) sel.add(opt = new Option('', 'fireworks'));
+    if (!show) opt?.remove();
+    if (opt && show) opt.text = t('🎆 煙火（VIP 限定）');
+    sel.value = app.cfg.theme;
+  };
+  app.addEventListener('vip', fireworksOption);
+  addEventListener('langchange', fireworksOption);
   app.addEventListener('config', () => {
     const cfg = app.cfg;
+    fireworksOption();
     document.querySelectorAll('[data-step]').forEach(el => { el.checked = cfg.steps.includes(el.dataset.step); });
     document.querySelectorAll('[data-prop]').forEach(el => { el.checked = cfg.props.includes(el.dataset.prop); });
     document.querySelectorAll('[data-key]').forEach(el => { el.value = cfg[el.dataset.key]; });

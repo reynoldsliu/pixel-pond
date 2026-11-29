@@ -146,9 +146,10 @@ const STOCKING = [[0, 0, 'w'], [1, 0, 'w'], [2, 0, 'w'], [0, 1, 'r'], [1, 1, 'r'
 
 export function buildHoliday(S) {
   const { cfg, W, H, objs } = S, th = THEMES[cfg.theme];
-  const out = { snow: [], lights: [], stockings: [], sleigh: null, santa: null };
+  const out = { snow: [], lights: [], stockings: [], sleigh: null, santa: null, fireworks: [] };
   if (!th) return out;
   const R = rng(cfg.seed * 31 + 7);
+  if (th.fireworks) out.fireworks = buildFireworks(S, R);
   // 雪花：遠的 1 px、慢；近的 2 px、快。每個循環落下 1 或 2 個畫面高，左右飄 1–2 圈
   if (th.snow) for (let k = 0, n = Math.round(W * H / 320); k < n; k++) {
     const near = R() < 0.3;
@@ -285,6 +286,39 @@ export function paintSleigh(S, out, { t, time, pset }) {
   for (const d of G.drops) if (tt >= d.tr) { // 掉出袋子後加速落下，落地後留到這一輪結束
     const u = Math.min(1, (tt - d.tr) / FALL), y = G.y - 3 + (d.y - G.y + 3) * u * u;
     blit(d.o, Math.round(d.x - d.o.w / 2), Math.round(y) - d.o.h + 1);
+  }
+}
+
+// ---------- 🎆 煙火（VIP 彩蛋）：每個循環放 4 發，錯開時間；拖著火花升空 → 炸成兩圈 → 往下墜、閃爍熄滅 ----------
+const FIRE = [[255, 90, 80], [255, 210, 90], [120, 230, 140], [120, 180, 255], [255, 130, 220], [255, 255, 255]];
+const RISE = 0.7, BURST = 1.6; // 秒；4 發 × 間隔 1.25 秒，每發 2.3 秒，畫面上隨時有一到兩發
+function buildFireworks(S, R) {
+  const { W, H, hz } = S, top = hz > 12 ? hz : Math.round(H * 0.45), list = [];
+  for (let k = 0; k < 4; k++) {
+    const c = FIRE[(R() * FIRE.length) | 0];
+    list.push({ id: k, t0: k * LOOP / 4 + R() * 0.3, x: W * (0.12 + R() * 0.76), y: top * (0.3 + R() * 0.3), y0: top, c, c2: FIRE[(R() * FIRE.length) | 0], n: 16 + ((R() * 10) | 0), r: Math.min(top * 0.5, W * 0.075) * (0.7 + R() * 0.3), ph: R() * TAU });
+  }
+  return list;
+}
+export function paintFireworks(S, out, { t, pset }) {
+  for (const F of S.fireworks) {
+    const u = ((t - F.t0) % LOOP + LOOP) % LOOP;
+    if (u < RISE) { // 升空：越升越慢，尾巴三點漸暗
+      const v = u / RISE, y = F.y0 + (F.y - F.y0) * (1 - (1 - v) ** 2), wob = hash(F.id, Math.floor(u * 20), 3) < 0.5 ? 0 : 1;
+      for (let k = 0; k < 3; k++) pset(F.x + (k ? wob : 0), y + k * 2, mix(WHITE, F.c, k / 2).map(Math.round));
+      continue;
+    }
+    const e = u - RISE;
+    if (e >= BURST) continue;
+    const v = e / BURST, rad = F.r * (1 - (1 - v) ** 3), drop = v * v * F.r * 0.4, f = Math.floor(e * 12);
+    if (v < 0.08) for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) pset(F.x + a, F.y + b, WHITE); // 炸開那一瞬間的白光
+    for (let i = 0; i < F.n; i++) {
+      const a = F.ph + i / F.n * TAU, cos = Math.cos(a), sin = Math.sin(a);
+      for (const [k, col] of [[1, v < 0.15 ? WHITE : F.c], [0.82, F.c], [0.55, F.c2]]) {
+        if (v > 0.55 && hash(i * 3 + k * 7, f, F.id) < (v - 0.55) * 2.4) continue; // 快熄的時候一閃一閃
+        pset(F.x + cos * rad * k, F.y + sin * rad * k + drop * k, col);
+      }
+    }
   }
 }
 

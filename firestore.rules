@@ -5,11 +5,14 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function isOwner(uid) { return request.auth != null && request.auth.uid == uid; }
 
-    // 偏好設定：目前只有介面語言
+    // 偏好設定：介面語言（本人可改）＋ vip（彩蛋，只能由管理者在主控台設定，本人不能改）
     match /users/{uid} {
       allow read: if isOwner(uid);
-      allow write: if isOwner(uid)
+      allow create: if isOwner(uid)
         && request.resource.data.keys().hasOnly(['lang'])
+        && request.resource.data.lang in ['zh', 'en'];
+      allow update: if isOwner(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lang'])
         && request.resource.data.lang in ['zh', 'en'];
 
       // 我的作品：設定字串（網址裡那段）＋縮圖（JPEG data URL）

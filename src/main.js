@@ -26,6 +26,16 @@ class App extends EventTarget {
   weather = null; // 最近一次的即時天氣（Open-Meteo），只在記憶體裡
   wallpaper = new URLSearchParams(location.hash.slice(1)).has('wp');
   stage = new Stage($('view'), () => this.cfg.fps);
+  vip = false; // VIP 彩蛋：Firestore users/{uid}.vip（管理者在主控台設定），登入時由 library 面板告訴我們
+
+  setVip(on) {
+    if (this.vip === on) return;
+    this.vip = on;
+    this.cfg.gold = on ? 1 : 0;
+    if (!on && this.cfg.theme === 'fireworks') this.cfg.theme = '';
+    this.#emit('vip');
+    this.apply();
+  }
 
   apply() {
     sanitize(this.cfg);

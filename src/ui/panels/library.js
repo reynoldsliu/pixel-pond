@@ -157,11 +157,13 @@ export function mountLibrary(app) {
       const was = user;
       user = u;
       $('signIn').hidden = !!u; $('signOut').hidden = !u;
-      if (!u) { if (was) status(t('已登出。作品仍留在這台裝置上。')); return renderWorks(); }
+      if (!u) { app.setVip(false); if (was) status(t('已登出。作品仍留在這台裝置上。')); return renderWorks(); }
       try {
-        const saved = await cloud.getLang(u.uid);
+        const { lang: saved, vip } = await cloud.getProfile(u.uid);
         if (saved && saved !== lang) setLang(saved); else if (!saved) cloud.setLangPref(u.uid, lang);
+        app.setVip(vip === true);
         await syncWorks();
+        if (vip === true) status(t('✨ VIP 彩蛋已解鎖：池塘裡的金色錦鯉、節日主題多了「🎆 煙火」'));
       } catch (e) { status(t('同步失敗：{err}', { err: e.code || e.message })); }
       renderWorks();
     }).catch(e => status(t('連不上登入服務：{err}', { err: e.message })));

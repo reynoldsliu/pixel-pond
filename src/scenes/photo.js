@@ -1,6 +1,6 @@
 import { hex, lum, mix, rng, shade } from '../core/color.js';
 import { COLOR_KEYS, LOOP, PHOTO_SKY_LOOP } from '../core/config.js';
-import { buildHoliday, paintSnow } from './pond/holiday.js';
+import { buildHoliday, paintSnow, paintFireworks } from './pond/holiday.js';
 import { phase, wrap } from '../core/math.js';
 import { boxDown, medianCut, opaquePixels, quantize } from '../image/pixelate.js';
 import { GLINT, RIPPLE } from './effects.js';
@@ -143,5 +143,7 @@ export function renderPhoto(S, out, time) {
     if (k < RIPPLE.length) for (const [dx, dy] of RIPPLE[k]) pset(d.x + dx, d.y + dy, k < 3 ? S.hi : S.mid);
   }
   // 節日主題：照片上也飄雪（照片沒有樹的位置，所以不掛燈飾）
-  paintSnow(S, out, { t, pset: (x, y, c) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < W && y < H) { const o = (y * W + x) * 4; out[o] = c[0]; out[o + 1] = c[1]; out[o + 2] = c[2]; } } });
+  const fx = (x, y, c) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < W && y < H) { const o = (y * W + x) * 4; out[o] = c[0]; out[o + 1] = c[1]; out[o + 2] = c[2]; } };
+  paintFireworks(S, out, { t, pset: fx });
+  paintSnow(S, out, { t, pset: fx });
 }

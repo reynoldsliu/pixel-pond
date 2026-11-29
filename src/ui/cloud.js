@@ -1,6 +1,6 @@
 // 雲端同步（第二階段）：Google 登入 + Firestore。只同步「我的作品」的設定與縮圖、介面語言；照片仍只在本機。
 // Firebase SDK 從 CDN 動態載入：沒填 firebase-config.js 就完全不載，網站照舊。
-//   users/{uid}            { lang }
+//   users/{uid}            { lang, vip? }（vip 由管理者在主控台設定）
 //   users/{uid}/works/{id} { name, query, thumb, hasPhoto, at }
 // 誰能讀寫什麼由 firestore.rules 決定（只能碰自己的資料），前端只負責顯示。
 import { firebaseConfig } from '../firebase-config.js';
@@ -45,5 +45,5 @@ export async function putWork(uid, { cloudId, name, query, thumb, photoId, at })
 }
 export const deleteWork = (uid, cloudId) => fb.F.deleteDoc(fb.F.doc(works(uid), cloudId));
 
-export async function getLang(uid) { return (await fb.F.getDoc(fb.F.doc(fb.db, 'users', uid))).data()?.lang; }
-export const setLangPref = (uid, lang) => fb.F.setDoc(fb.F.doc(fb.db, 'users', uid), { lang });
+export async function getProfile(uid) { return (await fb.F.getDoc(fb.F.doc(fb.db, 'users', uid))).data() || {}; }
+export const setLangPref = (uid, lang) => fb.F.setDoc(fb.F.doc(fb.db, 'users', uid), { lang }, { merge: true }); // merge：不動到 vip

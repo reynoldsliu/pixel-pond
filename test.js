@@ -248,3 +248,18 @@ assert.strictEqual(buildScene(DEFAULTS, 160, 90).period, SKY_LOOP);
   assert.strictEqual(diff(a, b), 0, 'phone wallpaper loops every LOOP seconds');
 }
 console.log('ok');
+
+// VIP 彩蛋：金色錦鯉不換掉整張畫；煙火會動、循環接得起來；vip 不能從網址以外的地方混進設定
+{
+  const plain = frame(DEFAULTS, 1.3).S, gold = frame({ ...DEFAULTS, gold: 1 }, 1.3).S;
+  assert.strictEqual(gold.fish.filter(f => f.gold).length, 1, 'one golden koi');
+  assert.deepStrictEqual(gold.fish.filter(f => !f.gold).map(f => [f.x, f.y]), plain.fish.map(f => [f.x, f.y]), 'golden koi keeps the layout');
+  assert.strictEqual(plain.fish.filter(f => f.gold).length, 0, 'no golden koi by default');
+  const fw = { ...DEFAULTS, ...PALETTES.night, theme: 'fireworks' };
+  assert.strictEqual(frame(fw, 0).S.fireworks.length, 4, 'four fireworks');
+  assert(diff(frame(fw, 1.0).out, frame({ ...fw, theme: '' }, 1.0).out) > 20, 'fireworks visible');
+  for (const t of [0, 1.3, 3.7]) assert.strictEqual(diff(frame(fw, t).out, frame(fw, t + SKY_LOOP).out), 0, `seamless fireworks at ${t}`);
+  assert.strictEqual(decodeConfig('theme=fireworks&gold=1').gold, 1);
+  assert.strictEqual(decodeConfig('gold=abc').gold, 0);
+}
+console.log('vip ok');

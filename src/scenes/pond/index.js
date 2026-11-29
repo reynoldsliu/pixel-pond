@@ -11,7 +11,7 @@ import { buildObjects, paintObjects } from './objects.js';
 import { buildWaterTones, buildWaterDetails, toneBankReflection, toneTreeReflection, toneShore, toneSurfaceLife, paintWaterline, paintLeaves, toneSwell, toneSurf, paintSwash } from './water.js';
 import { buildLife, toneLife, paintLife } from './life.js';
 import { buildBirds, toneBirds, paintBirds } from './birds.js';
-import { snowColors, buildHoliday, paintLights, paintSleigh, paintSnow } from './holiday.js';
+import { snowColors, buildHoliday, paintLights, paintSleigh, paintSnow, paintFireworks } from './holiday.js';
 
 // art（選填）：{ items: [{ category, role, name, sprite }], ground: { w, h, px } }
 export function buildScene(cfg, W, H, art) {
@@ -29,7 +29,7 @@ export function buildScene(cfg, W, H, art) {
 }
 
 const TONE_PASSES = [toneBankReflection, toneTreeReflection, toneSwell, toneShore, toneSurf, toneSurfaceLife, toneLife, toneBirds];
-const PAINT_PASSES = [paintClouds, paintSleigh, paintWaterline, paintSwash, paintLife, paintObjects, paintLights, paintBirds, paintLeaves, paintSnow];
+const PAINT_PASSES = [paintClouds, paintFireworks, paintSleigh, paintWaterline, paintSwash, paintLife, paintObjects, paintLights, paintBirds, paintLeaves, paintSnow];
 
 // 每幀只依時間決定：同一個 t 永遠同一張圖
 export function renderPond(S, out, time) {

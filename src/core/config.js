@@ -9,7 +9,7 @@ export const PALETTES = {
   winter: { sky: '#d6e2ec', shallow: '#6f9fb0', deep: '#22405a', grass: '#e4ecf2', dirt: '#7d7a78', foliage: '#244a3a', trunk: '#4a3528', leaf: '#ffffff' },
 };
 // 節日／天氣主題：畫面特效（雪地、下雪、燈飾），配色另由關鍵字或地點決定。theme 存在網址裡，分享與桌布都會帶著。
-export const THEMES = { snow: { snow: 1, lights: 0 }, xmas: { snow: 1, lights: 1 } };
+export const THEMES = { snow: { snow: 1, lights: 0 }, xmas: { snow: 1, lights: 1 }, fireworks: { fireworks: 1 } }; // fireworks：VIP 彩蛋（選單只對 VIP 出現，分享的網址大家都看得到）
 export const COLOR_KEYS = Object.keys(PALETTES.forest);
 
 export const DEFAULTS = Object.assign({
@@ -20,6 +20,7 @@ export const DEFAULTS = Object.assign({
   // 生態：habitat 水域類型；birds 鳥的多寡；lat/lon/elev/kp/place 選定的地點與它的氣候（空白 = 預設的溫帶歐亞）；
   // month 0 = 跟著今天；live 1 = 依當地時間與天氣即時換色；exclude = GBIF 附近查無紀錄而排除的物種
   habitat: 'pond', birds: 1, theme: '', lat: '', lon: '', elev: '', kp: '', place: '', month: 0, live: 0, exclude: '',
+  gold: 0, // VIP 彩蛋：金色錦鯉（VIP 登入時自動打開，寫進網址，桌布與分享也帶著）
 }, PALETTES.forest);
 
 export const LOOP = 5; // 秒（水面、動物、風）
@@ -46,6 +47,7 @@ export function sanitize(c) {
   c.prompt = String(c.prompt).slice(0, 200);
   c.art = +c.art ? 1 : 0;
   c.live = +c.live ? 1 : 0;
+  c.gold = +c.gold ? 1 : 0;
   c.month = Math.round(c.month);
   if (!['pond', 'lake', 'coast', 'ocean'].includes(c.habitat)) c.habitat = DEFAULTS.habitat;
   if (!Object.keys(THEMES).includes(c.theme)) c.theme = '';

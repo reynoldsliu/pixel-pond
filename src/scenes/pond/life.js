@@ -1,5 +1,5 @@
 // 水上的生命：荷葉與睡蓮、魚影與錦鯉、綠頭鴨、青蛙。都在 5 秒循環裡跑整數圈。
-import { hash, hex, mix, shade } from '../../core/color.js';
+import { hash, hex, mix, rng, shade } from '../../core/color.js';
 import { TAU, phase } from '../../core/math.js';
 import { ramp7 } from '../../sprites/library.js';
 import { speciesById } from '../../core/ecology.js';
@@ -70,6 +70,15 @@ export function buildLife(G) {
     return list;
   };
   const fish = swimmers(Math.round(3 * cfg.fauna), 5, 13, false, koi ? [...wild, koi] : wild, koi);
+  if (cfg.gold) { // VIP 彩蛋：一隻金色錦鯉，比一般魚大一點。用自己的亂數，不會換掉整張畫
+    const r = rng(cfg.seed * 17 + 3), { wIdx } = G;
+    for (let n = 0; n < 800 && wIdx.length; n++) { // 先找離岸遠的深水（不被岸邊的香蒲、石頭擋住），找不到再放寬
+      const i = wIdx[(r() * wIdx.length) | 0], x = i % W, y = (i / W) | 0, ax = (8 + r() * 5) * s, ay = ax * Math.min(0.8, ry / rx * 1.2), far = n < 400 ? 2 : 1;
+      if (depth[i] < 4 * far * s || !loopOk(x, y, ax + 4 * far * s, ay + 2 * far * s)) continue;
+      fish.push({ x, y, ax, ay, dir: r() < 0.5 ? 1 : -1, ph: r() * TAU, koi: true, gold: true, len: Math.max(11, Math.round(13 * persp(y))) });
+      break;
+    }
+  }
   const ducks = swimmers(Math.round(0.8 * cfg.fauna), 5, 10, true, eco.ducks);
   for (const d of ducks) d.look = speciesById(d.species)?.color || 'mallard';
   const frogs = eco.frogs.length ? lilies.filter(() => R() < 0.35 * cfg.fauna).slice(0, Math.ceil(cfg.fauna)).map(l => ({ l, ph: R() * TAU, species: pick(eco.frogs).id })) : [];
@@ -132,6 +141,14 @@ export function paintLife(S, out, { t, idx, pset }) {
   for (const f of S.fish) if (f.koi) for (const [x, y, k] of fishAt(f, t)) {
     const X = Math.round(x), Y = Math.round(y);
     if (X < 0 || Y < 0 || X >= W || Y >= H || !water[Y * W + X]) continue;
+    if (f.gold) { // 金色錦鯉：一道亮光從頭掃到尾（每循環 10 次，接得起來），比較不被水色蓋掉
+      const glint = (k - Math.floor(t * 8)) % 4 === 0;
+      const base = glint ? [255, 250, 205] : k === f.len ? [240, 170, 40] : k < 2 ? [255, 226, 120] : [250, 196, 52];
+      const c = mix(base, RAMP[idx[Y * W + X]], 0.12).map(Math.round);
+      pset(X, Y, c);
+      if (k > 1 && k < f.len - 2 && Y + 1 < H && water[(Y + 1) * W + X]) pset(X, Y + 1, c); // 身體 3 px 寬，一眼看得到
+      continue;
+    }
     const base = k === f.len ? [236, 150, 90] : (k + (f.ph * 3 | 0)) % 3 === 1 ? [244, 238, 226] : [232, 112, 46];
     pset(X, Y, mix(base, RAMP[idx[Y * W + X]], 0.3).map(Math.round));
   }
