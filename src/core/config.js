@@ -42,7 +42,7 @@ export function sanitize(c) {
   c.seed = Number.isFinite(+c.seed) ? Math.floor(+c.seed) : DEFAULTS.seed;
   c.steps = [...'123456'].filter(n => String(c.steps).includes(n)).join('');
   c.props = [...'prft'].filter(n => String(c.props).includes(n)).join('');
-  if (!PALETTES[c.palette]) c.palette = DEFAULTS.palette;
+  if (!Object.hasOwn(PALETTES, c.palette)) c.palette = DEFAULTS.palette;
   c.prompt = String(c.prompt).slice(0, 200);
   c.art = +c.art ? 1 : 0;
   c.live = +c.live ? 1 : 0;
@@ -63,6 +63,6 @@ export function sanitize(c) {
 export const encodeConfig = c => new URLSearchParams(Object.keys(DEFAULTS).filter(k => c[k] !== DEFAULTS[k]).map(k => [k, c[k]])).toString();
 export function decodeConfig(query) {
   const c = { ...DEFAULTS };
-  for (const [k, v] of new URLSearchParams(query)) if (k in DEFAULTS) c[k] = v;
+  for (const [k, v] of new URLSearchParams(query)) if (Object.hasOwn(DEFAULTS, k)) c[k] = v;
   return sanitize(c);
 }

@@ -2,6 +2,7 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com; connect-src 'self' https://api.open-meteo.com https://archive-api.open-meteo.com https://geocoding-api.open-meteo.com https://api.gbif.org https://*.googleapis.com; frame-src https://pixel-pond-2b530.firebaseapp.com https://accounts.google.com; img-src 'self' data: blob: https:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#14161c">
   <title>Pixel Pond 動態桌布</title>
@@ -40,6 +41,10 @@
 
     <details open id="libSection">
       <summary>我的作品（存在這台裝置）</summary>
+      <div id="cloudBar" hidden>
+        <p id="cloudStatus" class="hint"></p>
+        <div class="row"><button id="signIn">用 Google 登入同步</button><button id="signOut" hidden>登出</button></div>
+      </div>
       <button id="saveWork" class="primary wide">💾 存成作品</button>
       <ul id="workList" class="gallery"></ul>
       <p id="libInfo" class="hint"></p>

@@ -295,6 +295,15 @@ const EN = {
   '還沒有作品。調出喜歡的畫面後按「存成作品」，下次打開還在。': 'No works yet. When you like a scene, press “Save as a work” and it’ll be here next time.',
   '這個瀏覽器不能在本機儲存（可能是無痕模式或 App 內建瀏覽器）。': 'This browser can’t save locally (private mode or an in-app browser?).',
   '這個作品用的照片已經刪掉了，只載入了設定。': 'The photo this work used was deleted; only the settings were loaded.',
+  // ---------- Google 登入同步 ----------
+  '用 Google 登入同步': 'Sign in with Google to sync', '登出': 'Sign out', '同步中…': 'Syncing…',
+  '已登入 {name}，作品已同步': 'Signed in as {name}; works synced',
+  '登入 Google 後，作品會同步到你的其他裝置（照片仍只在本機）。': 'Sign in with Google to sync your works across devices (photos stay on this device).',
+  'LINE、FB、IG 的內建瀏覽器不能用 Google 登入，請先點上方的「用瀏覽器開啟」。': 'Google sign-in doesn’t work in LINE, Facebook or Instagram’s built-in browser. Tap “Open in browser” above first.',
+  '登入視窗被瀏覽器擋住了，請允許彈出視窗後再試一次。': 'The sign-in window was blocked. Allow pop-ups and try again.',
+  '登入失敗：{err}': 'Sign-in failed: {err}', '同步失敗：{err}': 'Sync failed: {err}', '連不上登入服務：{err}': 'Couldn’t reach the sign-in service: {err}',
+  '已登出。作品仍留在這台裝置上。': 'Signed out. Your works are still on this device.',
+  '這個作品的照片只存在當初那台裝置上，這裡只載入了設定。': 'This work’s photo is only on the device that made it; only the settings were loaded.',
   // ---------- 新手導覽 ----------
   '✨ 新手導覽': '✨ Quick tour', '作者首頁': 'Author’s site', '略過': 'Skip', '上一步': 'Back', '下一步': 'Next', '完成': 'Done',
   '歡迎來到像素池塘': 'Welcome to Pixel Pond',
