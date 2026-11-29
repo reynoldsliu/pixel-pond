@@ -202,7 +202,7 @@ export function buildHoliday(S) {
   const atRoot = () => {
     for (let n = 0; n < 60 && roots.length; n++) {
       const o = roots[(R() * roots.length) | 0], x = Math.round(o.cx + (R() < 0.5 ? -1 : 1) * (2 + R() * o.w * 0.25) * zoom), y = o.base + ((R() * 3) | 0), i = y * W + x;
-      if (x < 2 || x >= W - 2 || y >= H || water[i] || path[i] || taken.some(p => Math.hypot(p[0] - x, p[1] - y) < 5 * zoom)) continue;
+      if (x < 2 || x >= W - 2 || y >= H || !groundOk('gift', S, i) || path[i] || taken.some(p => Math.hypot(p[0] - x, p[1] - y) < 5 * zoom)) continue;
       taken.push([x, y]);
       return [x, y];
     }

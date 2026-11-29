@@ -14,6 +14,8 @@ export const RULES = {
   santa: { habitats: LAND, ground: ['grass', 'dirt', 'snow'] },
   gift: { habitats: LAND, ground: ['grass', 'dirt', 'snow'] },
   gingerbread: { habitats: LAND, ground: ['grass', 'dirt', 'snow'] },
+  feature: { habitats: LAND, ground: ['grass', 'dirt', 'sand', 'snow'] }, // 遺跡、火堆、遺落工具：不在海上
+  plant: { habitats: [...LAND, 'ocean'], ground: ['grass', 'dirt', 'sand', 'snow'] }, // 樹、花草：根一定在地上（不在水面、天空）
 };
 
 const snowy = S => !!(THEMES[S.cfg.theme]?.snow || S.eco?.snow);

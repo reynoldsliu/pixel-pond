@@ -348,3 +348,21 @@ console.log('weather ok');
   assert(!('nessie' in DEFAULTS), 'nessie shares the hidden-event chance');
 }
 console.log('nessie ok');
+
+// 物件的根一定站在地上：不在水面、天空（遠山後露出的天空）、畫面上方外面（畫框樹的根可在畫面下緣或左右外；水中石頭、岸邊蘆葦本來就在水裡）
+{
+  let n = 0;
+  for (const habitat of ['pond', 'lake', 'coast', 'ocean']) for (const horizon of [0, 0.45]) for (const [W, H] of [[320, 180], [480, 270], [180, 320]]) for (const theme of ['', 'xmas']) for (let seed = 1; seed <= 3; seed++) {
+    const S = buildScene({ ...DEFAULTS, habitat, horizon, theme, seed, props: 'prftwam', decor: 2, trees: 24 }, W, H, null);
+    for (const o of S.objs) {
+      if (o.role === 'water' || o.role === 'shore') continue;
+      const x = Math.round(o.cx), b = o.base, where = `${o.item || o.name} ${habitat} h${horizon} ${W}x${H} ${theme} seed ${seed} at ${x},${b}`;
+      assert(b >= 0, `${where}: above the frame`);
+      if (b >= H || x < 0 || x >= W) { assert.strictEqual(o.role, 'frame', `${where}: off-frame root`); continue; }
+      assert(!S.water[b * W + x] && S.kind[b * W + x], `${where}: not on ground`);
+      n++;
+    }
+  }
+  assert(n > 1000, `checked ${n} objects`);
+}
+console.log('placement ok');

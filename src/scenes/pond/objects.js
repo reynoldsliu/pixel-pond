@@ -3,6 +3,7 @@ import { TAU, phase } from '../../core/math.js';
 import { bayer, hash, hex, mix, shade } from '../../core/color.js';
 import { LIB } from '../../sprites/library.js';
 import { FIRE } from '../effects.js';
+import { groundOk, sceneOk } from './rules.js';
 
 // 程式素材的挑選權重：依生態決定（這個地方真的長的樹、這個季節有沒有花、淡水才有香蒲…）
 // 每一列 [素材名, 權重, 物種]；物種用來上色（秋葉、櫻花、桉樹的灰綠）與列出畫面裡有哪些物種
@@ -66,8 +67,15 @@ export function buildObjects(G, art) {
     return pool.length ? fromAsset(pool[(R() * pool.length) | 0], f) : PICK[role].length ? fromTable(PICK[role], f * s) : null;
   };
   const objs = [];
+  // 根站的那一格要是地面（不是水、不是遠山後面露出的天空、不在畫面上方外面）；畫框樹的根可以在畫面下緣或左右外
+  const rooted = (x, b, role) => {
+    if (role === 'water' || role === 'shore') return true;
+    if (b < 0) return false;
+    if (b >= H || x < 0 || x >= W) return role === 'frame';
+    return groundOk(role === 'feature' ? 'feature' : 'plant', G, b * W + x);
+  };
   const add = (m, x, b, role) => {
-    if (!m) return; // 這裡沒有這類物種（例如海洋上沒有樹）
+    if (!m || !rooted(x, b, role)) return false; // 這裡沒有這類物種（例如海洋上沒有樹），或根不在地上
     const o = placeSprite(m.sprite, x, b, m.k);
     // 物件吃所在位置的光：站在樹蔭裡就整個壓暗偏冷（範例裡樹蔭下的石頭和草都是冷暗色）
     const L = light[Math.min(H - 1, Math.max(0, b)) * W + Math.min(W - 1, Math.max(0, x))];
@@ -78,6 +86,7 @@ export function buildObjects(G, art) {
     Object.assign(o, { role, name: m.name, species: m.species, sway: m.flora ? SWAY[role] * s : 0, ph: R() * TAU });
     o.anim = m.sprite.anim || (/campfire|bonfire/.test(m.name) ? 'fire' : null);
     objs.push(o);
+    return true;
   };
 
   // 後方：一半站對岸土坡後、三成在後方林線、兩成在左右；大小 = 透視 × 現實分佈
@@ -145,14 +154,14 @@ export function buildObjects(G, art) {
   }
   // 地標：遺跡 r、火堆 f、遺落工具 t，放在近側與左右的草地上，彼此分開
   const spots = [];
-  for (const L of String(cfg.props).replace(/[^rft]/g, '')) {
+  for (const L of sceneOk('feature', G) ? String(cfg.props).replace(/[^rft]/g, '') : '') {
     const pool = items.filter(a => a.role === 'feature' && featureLetter(a.name) === L).sort(() => R() - 0.5);
     const names = [...FEATURES[L]].sort(() => R() - 0.5);
     const count = L === 'f' ? 1 : 2;
     for (let c = 0; c < count; c++) {
       for (let n = 0; n < 300; n++) {
         const x = (W * 0.06 + R() * W * 0.88) | 0, y = (cy - ry * 0.3 + R() * (H - cy + ry * 0.3 - 3)) | 0, i = y * W + x;
-        if (y >= H || water[i] || path[i] || distL[i] < 5 * s || distL[i] > 45 * s || spots.some(p => Math.hypot(p[0] - x, p[1] - y) < 26 * s)) continue;
+        if (y < hz || y >= H || !rooted(x, y, 'feature') || path[i] || distL[i] < 5 * s || distL[i] > 45 * s || spots.some(p => Math.hypot(p[0] - x, p[1] - y) < 26 * s)) continue;
         spots.push([x, y]);
         add(pool.length ? fromAsset(pool[c % pool.length], persp(y)) : fromLib(names[c % names.length], s * persp(y)), x, y, 'feature');
         break;
