@@ -288,6 +288,13 @@ const EN = {
   '📱 手機桌布（9:16）': '📱 Phone wallpaper (9:16)', '🖥 回到 16:9': '🖥 Back to 16:9',
   '1080×1920，天空留給鎖定畫面的時鐘，雲固定不動。按「存 PNG」設成桌布；或「錄影片」（15 秒無縫循環）：Samsung 等 Android 可直接用影片當桌布，iPhone 要先用 intoLive 等 App 轉成原況照片。':
     '1080×1920 with room in the sky for the lock-screen clock; clouds hold still. “Save PNG” for a wallpaper, or “Record video” (15 s seamless loop): Samsung and other Android phones can use the video directly; on iPhone convert it to a Live Photo first with an app such as intoLive.',
+  // ---------- 我的作品與最近的照片（本機） ----------
+  '我的作品（存在這台裝置）': 'My works (on this device)', '💾 存成作品': '💾 Save as a work', '已存 ✓': 'Saved ✓', '作品': 'Work', '刪除': 'Delete',
+  '瀏覽器可能會清除本資料，建議只用內建功能保留網址': 'Your browser may clear this data. To keep a scene, save its URL with the built-in tools.',
+  '最近的照片（點一下再用一次）': 'Recent photos (tap to use again)',
+  '還沒有作品。調出喜歡的畫面後按「存成作品」，下次打開還在。': 'No works yet. When you like a scene, press “Save as a work” and it’ll be here next time.',
+  '這個瀏覽器不能在本機儲存（可能是無痕模式或 App 內建瀏覽器）。': 'This browser can’t save locally (private mode or an in-app browser?).',
+  '這個作品用的照片已經刪掉了，只載入了設定。': 'The photo this work used was deleted; only the settings were loaded.',
   // ---------- 新手導覽 ----------
   '✨ 新手導覽': '✨ Quick tour', '作者首頁': 'Author’s site', '略過': 'Skip', '上一步': 'Back', '下一步': 'Next', '完成': 'Done',
   '歡迎來到像素池塘': 'Welcome to Pixel Pond',

@@ -38,6 +38,14 @@
       <p id="understood" class="hint"></p>
     </section>
 
+    <details open id="libSection">
+      <summary>我的作品（存在這台裝置）</summary>
+      <button id="saveWork" class="primary wide">💾 存成作品</button>
+      <ul id="workList" class="gallery"></ul>
+      <p id="libInfo" class="hint"></p>
+      <p class="hint">瀏覽器可能會清除本資料，建議只用內建功能保留網址</p>
+    </details>
+
     <details open>
       <summary>場景</summary>
       <label>配色 <select id="palette" aria-label="配色預設"></select></label>
@@ -88,6 +96,7 @@
       <summary>風景照轉換</summary>
       <p class="hint">把風景照轉成本產品的像素風格：減色、暗部偏藍綠亮部偏暖、往目前配色靠攏，並自動找出水面套上晃動、亮點與漣漪。</p>
       <label>風景照<input type="file" id="phFile" accept="image/*"></label>
+      <div id="recentPhotos" hidden><h3>最近的照片（點一下再用一次）</h3><ul id="photoList" class="gallery small"></ul></div>
       <label>顏色數 <output id="phColorsOut">20</output><input type="range" id="phColors" min="6" max="40" step="1" value="20"></label>
       <label>配色風格強度 <output id="phStyleOut">0.35</output><input type="range" id="phStyle" min="0" max="1" step="0.05" value="0.35"></label>
       <label>水面偵測靈敏度 <output id="phWaterOut">1</output><input type="range" id="phWater" min="0" max="2" step="0.1" value="1"></label>

@@ -105,3 +105,15 @@ h1 .lang { float: right; font-size: 12px; padding: 2px 8px; }
 button.wide { width: 100%; }
 button.chip { font-size: 12px; padding: 3px 10px; border-radius: 99px; min-height: 0; }
 button.chip[hidden] { display: none; }
+
+/* 我的作品、最近的照片：縮圖格 */
+ul.gallery { list-style: none; padding: 0; margin: 8px 0 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+ul.gallery.small { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+ul.gallery li { position: relative; }
+ul.gallery .thumb { display: block; width: 100%; margin: 0; padding: 0; overflow: hidden; text-align: left; background: #12141a; min-height: 0; }
+ul.gallery img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; image-rendering: pixelated; }
+ul.gallery.small img { aspect-ratio: 1; }
+ul.gallery .thumb span { display: block; padding: 3px 6px; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+ul.gallery small { display: block; color: var(--muted); font-size: 11px; }
+ul.gallery .x { position: absolute; top: 3px; right: 3px; margin: 0; padding: 0 6px; min-height: 0; font-size: 11px; line-height: 18px; background: rgba(20, 22, 28, .8); }
+#recentPhotos[hidden] { display: none; }

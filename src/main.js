@@ -9,6 +9,7 @@ import { mountArt } from './ui/panels/art.js';
 import { mountPhoto } from './ui/panels/photo.js';
 import { mountPixelate } from './ui/panels/pixelate.js';
 import { mountExport } from './ui/panels/export.js';
+import { mountLibrary } from './ui/panels/library.js';
 import { mountRegion } from './ui/panels/region.js';
 import { deriveConfig, fetchWeather } from './ui/realworld.js';
 import { lang, setLang, t, translateDom } from './ui/i18n.js';
@@ -44,8 +45,8 @@ class App extends EventTarget {
     this.#emit('scene');
   }
 
-  setPhoto(pixels, name = '') {
-    this.photo = pixels ? { pixels, name } : null;
+  setPhoto(pixels, name = '', id = null) { // id：本機「最近的照片」裡的編號（新照片由 library 面板存好後補上）
+    this.photo = pixels ? { pixels, name, id } : null;
     this.#emit('photo');
     this.rebuild();
   }
@@ -81,7 +82,7 @@ else {
   langBtn();
   $('lang').onclick = () => setLang(lang === 'en' ? 'zh' : 'en');
   addEventListener('langchange', () => { langBtn(); app.refreshText(); });
-  [mountControls, mountRegion, mountArt, mountPhoto, mountPixelate, mountExport].forEach(mount => mount(app));
+  [mountControls, mountRegion, mountArt, mountPhoto, mountPixelate, mountExport, mountLibrary].forEach(mount => mount(app));
   mountTour();
   // LINE／FB／IG 內建瀏覽器：提示改用外部瀏覽器（LINE 認得 openExternalBrowser=1，其他的請使用者從選單開）
   const ua = navigator.userAgent;
