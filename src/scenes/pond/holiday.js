@@ -206,7 +206,7 @@ export function buildHoliday(S) {
     const xMin = startX + sack - span * last / D, drops = [];
     for (let n = 0, m = 5 + ((R() * 4) | 0); n < m; n++) for (let tries = 0; tries < 60; tries++) {
       const x = Math.round(Math.max(3, xMin) + R() * (W - 3 - Math.max(3, xMin))), y = Math.round(S.hz + 3 + R() * (H - S.hz - 5)), i = y * W + x;
-      if (water[i] || path[i]) continue;
+      if (!groundOk('gift', S, i) || path[i]) continue; // 落在地上：不落水、不落在遠山後露出的天空
       drops.push({ o: placeSprite(n === 0 || R() < 0.5 ? gift(k, R) : strawberry(k), 0, 0, zoom), x, y, tr: (startX + sack - x) / span * D });
       break;
     }

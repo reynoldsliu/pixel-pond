@@ -364,6 +364,13 @@ console.log('nessie ok');
     }
   }
   assert(n > 1000, `checked ${n} objects`);
+  // 聖誕雪橇沿路灑下的禮物、草莓也落在地上
+  let drops = 0;
+  for (const habitat of ['pond', 'lake', 'coast']) for (const horizon of [0.22, 0.45]) for (let seed = 1; seed <= 10; seed++) {
+    const S = buildScene({ ...DEFAULTS, habitat, horizon, theme: 'xmas', seed }, 320, 180, null);
+    for (const d of S.sleigh?.drops || []) { drops++; assert(!S.water[d.y * 320 + d.x] && S.kind[d.y * 320 + d.x], `sleigh drop on ground (${habitat} seed ${seed})`); }
+  }
+  assert(drops > 20, `checked ${drops} sleigh drops`);
 }
 console.log('placement ok');
 
