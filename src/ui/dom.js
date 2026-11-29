@@ -1,6 +1,12 @@
 // DOM 小工具：只有 UI 用得到
 export const $ = id => document.getElementById(id);
 
+// localStorage：無痕模式、App 內建瀏覽器可能整個不能用 → 讀不到就當沒有、寫不進就算了
+export const local = {
+  get(key) { try { return localStorage.getItem(key); } catch { return null; } },
+  set(key, value) { try { localStorage.setItem(key, value); } catch { /* 無痕模式 */ } },
+};
+
 // 手機（觸控）優先開分享面板 → 可直接「儲存到照片／檔案」；LINE 等內建瀏覽器常擋 blob 下載，分享面板較能過。
 // 分享需要「剛點過」：等太久（例如錄影結束）會被拒，就退回一般下載。
 export async function download(blob, name) {

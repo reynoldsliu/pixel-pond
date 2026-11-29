@@ -9,8 +9,16 @@ export const PALETTES = {
   winter: { sky: '#d6e2ec', shallow: '#6f9fb0', deep: '#22405a', grass: '#e4ecf2', dirt: '#7d7a78', foliage: '#244a3a', trunk: '#4a3528', leaf: '#ffffff' },
 };
 // 節日／天氣主題：畫面特效（雪地、下雪、燈飾），配色另由關鍵字或地點決定。theme 存在網址裡，分享與桌布都會帶著。
-export const THEMES = { snow: { snow: 1, lights: 0 }, xmas: { snow: 1, lights: 1 }, fireworks: { fireworks: 1 } }; // fireworks：VIP 彩蛋（選單只對 VIP 出現，分享的網址大家都看得到）
+export const THEMES = { snow: { snow: 1, lights: 0 }, xmas: { snow: 1, lights: 1 }, fireworks: { fireworks: 1, vip: 1 } }; // fireworks：VIP 彩蛋（選單只對 VIP 出現，分享的網址大家都看得到）
 export const COLOR_KEYS = Object.keys(PALETTES.forest);
+// 地標（cfg.props 裡的字母）：新增地標只要在這裡加一列（選單、網址、VIP 判斷都從這裡來），再到場景裡畫它。
+// 順序 = 網址裡的順序 = 選單順序；vip：只有 VIP 看得到（打開別人分享的網址時也顯示已開的）
+export const PROPS = [
+  { key: 'p', label: '小徑' }, { key: 'r', label: '遺跡' }, { key: 'f', label: '火堆' }, { key: 't', label: '遺落工具' },
+  { key: 'k', label: '小帳篷' }, { key: 'b', label: '烤肉組' },
+  { key: 'w', label: '🎡 摩天輪（VIP）', vip: 1 }, { key: 'a', label: '🤸 翻跟斗的小人（VIP）', vip: 1 }, { key: 'm', label: '🍄 蘑菇愛心（VIP）', vip: 1 },
+];
+export const VIP_PROPS = PROPS.filter(p => p.vip).map(p => p.key).join('');
 
 export const DEFAULTS = Object.assign({
   prompt: '', seed: 7, palette: 'forest', steps: '123456', props: 'p', width: 320, pond: 0.9, trees: 14,
@@ -45,7 +53,7 @@ export function sanitize(c) {
   for (const k of COLOR_KEYS) if (!/^#[0-9a-f]{6}$/i.test(c[k])) c[k] = DEFAULTS[k];
   c.seed = Number.isFinite(+c.seed) ? Math.floor(+c.seed) : DEFAULTS.seed;
   c.steps = [...'123456'].filter(n => String(c.steps).includes(n)).join('');
-  c.props = [...'prftkbwam'].filter(n => String(c.props).includes(n)).join('');
+  c.props = PROPS.map(p => p.key).filter(n => String(c.props).includes(n)).join('');
   if (!Object.hasOwn(PALETTES, c.palette)) c.palette = DEFAULTS.palette;
   c.prompt = String(c.prompt).slice(0, 200);
   c.art = +c.art ? 1 : 0;
@@ -54,7 +62,7 @@ export function sanitize(c) {
   c.month = Math.round(c.month);
   c.kids = Math.round(c.kids);
   if (!['pond', 'lake', 'coast', 'ocean'].includes(c.habitat)) c.habitat = DEFAULTS.habitat;
-  if (!Object.keys(THEMES).includes(c.theme)) c.theme = '';
+  if (!Object.hasOwn(THEMES, c.theme)) c.theme = '';
   if (!['', 'clear', 'cloudy', 'fog', 'rain'].includes(c.weather)) c.weather = '';
   // 地點：座標四捨五入到 0.1°（約 11 km），網址不會帶著精確位置
   const la = +c.lat, lo = +c.lon;

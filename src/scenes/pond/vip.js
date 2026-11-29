@@ -1,11 +1,10 @@
 // VIP 彩蛋地標（props 裡的字母）：w 摩天輪、a 翻跟斗的小人、m 十個蘑菇排成的愛心（順時針轉）。
 // 用自己的亂數，不換掉整張畫；每個動作在 5 秒循環內走完整數圈，影片頭尾接得起來。
-import { LOOP } from '../../core/config.js';
+import { LOOP, VIP_PROPS } from '../../core/config.js';
 import { TAU } from '../../core/math.js';
 import { rng, shade } from '../../core/color.js';
-import { builder, envK } from '../../sprites/library.js';
-import { placeSprite, castShadows } from './objects.js';
-import { frames } from './holiday.js';
+import { builder, envK, frames } from '../../sprites/library.js';
+import { placeFrames, behindTree, castShadows } from './objects.js';
 import { sceneOk, groundOk } from './rules.js';
 
 // 摩天輪（2 倍大）：A 字支架站在地上，輪框、16 根輻條跟著轉，8 個車廂（紅黃交錯）永遠朝下掛著。
@@ -77,7 +76,7 @@ function heart(k, i) {
 export function buildVip(S) {
   const { cfg, W, H, objs, s, cy, ry, water, path, distL, C } = S;
   const ITEM = { w: 'wheel', a: 'kid', m: 'heart' };
-  const want = [...'wam'].filter(L => String(cfg.props).includes(L) && sceneOk(ITEM[L], S)); // 不合場景（例如海洋、沙漠裡的蘑菇）就不放
+  const want = [...VIP_PROPS].filter(L => String(cfg.props).includes(L) && sceneOk(ITEM[L], S)); // 不合場景（例如海洋、沙漠裡的蘑菇）就不放
   if (!want.length || !water) return {};
   const R = rng(cfg.seed * 13 + 5), k = envK(C), zoom = Math.max(1, Math.round(s));
   const taken = objs.filter(o => o.role === 'feature' || o.role === 'xmas').map(o => [o.cx, o.base]);
@@ -89,8 +88,7 @@ export function buildVip(S) {
       const loose = n >= 450; // 最後再放寬：靠岸、靠近別的地標也行，只要在地上
       if (y >= H || water[i] || path[i] || distL[i] < (loose ? 1 : 4 * s) || (near && distL[i] > 50 * s) || taken.some(p => Math.hypot(p[0] - x, p[1] - y) < gap * s * (loose ? 0.5 : 1))) continue;
       if (!fits(x, y) || !groundOk(item, S, i)) continue;
-      const hidden = objs.some(o => o.sway && o.base > y && o.y1 < y && o.x1 < x + 12 * zoom && o.x1 + o.w > x - 12 * zoom); // 前面有樹會擋住
-      if (hidden && n < 450) continue;
+      if (n < 450 && behindTree(objs, x, y, 12 * zoom)) continue;
       taken.push([x, y]);
       return [x, y];
     }
@@ -98,8 +96,7 @@ export function buildVip(S) {
   };
   const added = [], put = (list, frame, p, item, shadow = true) => {
     if (!p) return;
-    const placed = list.map(f => placeSprite(f, p[0], p[1], zoom));
-    added.push(Object.assign(placed[0], { role: 'vip', item, sway: 0, ph: 0, anim: null, frames: placed.map(f => f.px), frame, shadow }));
+    added.push(placeFrames(list, frame, p, zoom, { role: 'vip', item, shadow }));
   };
   if (want.includes('w')) {
     const night = k < 0.7, f = frames(Array.from({ length: 12 }, (_, i) => wheel(k, i / 12 * TAU / 4, i, night)));

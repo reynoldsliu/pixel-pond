@@ -1,6 +1,6 @@
 // 新手導覽：左下角一顆小按鈕（第一次來會輕輕閃），點了才開始逐步介紹，最多 9 步。
 // 每步框出一個區塊；有「▶ 示範」的步驟只在使用者按下時才動場景（用真的控制項觸發，不碰 app 內部）。
-import { $ } from './dom.js';
+import { $, local } from './dom.js';
 import { t } from './i18n.js';
 
 const SEEN = 'tourSeen';
@@ -37,7 +37,7 @@ export function mountTour() {
   box.hidden = tip.hidden = true;
   $('corner').prepend(btn);
   document.body.append(box, tip);
-  try { if (!localStorage.getItem(SEEN)) btn.classList.add('new'); } catch { /* 無痕模式 */ }
+  if (!local.get(SEEN)) btn.classList.add('new');
 
   let i = -1, raf = 0;
   const target = () => $(STEPS[i][0]);
@@ -75,7 +75,7 @@ export function mountTour() {
   function open() {
     box.hidden = tip.hidden = false;
     btn.classList.remove('new');
-    try { localStorage.setItem(SEEN, '1'); } catch { /* 無痕模式 */ }
+    local.set(SEEN, '1');
     show(0);
     place();
   }

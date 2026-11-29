@@ -1,5 +1,5 @@
 // 場景與水面控制項：步驟、地標、配色、顏色、滑桿、一句話描述、換場景、重設
-import { PALETTES, DEFAULTS, RANGES, parsePrompt } from '../../index.js';
+import { PALETTES, PROPS, DEFAULTS, RANGES, parsePrompt } from '../../index.js';
 import { $ } from '../dom.js';
 import { t } from '../i18n.js';
 
@@ -11,8 +11,6 @@ const STEP_UI = [
   '對岸泥土和草的倒影、水線輕輕挪動',
   '漣漪、偶爾一閃的亮點、落葉、荷葉浮動',
 ];
-const PROP_UI = [['p', '小徑'], ['r', '遺跡'], ['f', '火堆'], ['t', '遺落工具'], ['k', '小帳篷'], ['b', '烤肉組']];
-const VIP_PROPS = [['w', '🎡 摩天輪（VIP）'], ['a', '🤸 翻跟斗的小人（VIP）'], ['m', '🍄 蘑菇愛心（VIP）']]; // VIP 才看得到（打開別人分享的網址時也顯示已開的）
 const PALETTE_NAMES = { forest: '森林（範例）', day: '白天', sunset: '黃昏', night: '夜晚', autumn: '秋天', sakura: '櫻花', winter: '冬天（雪地）' };
 const COLOR_UI = [['sky', '天空'], ['shallow', '淺水'], ['deep', '深水'], ['grass', '草地'], ['foliage', '樹葉']];
 // key, 標籤, step, 面板分組（min/max 來自 RANGES）
@@ -40,8 +38,8 @@ const HINT = '沒認出關鍵字，試試：黃昏、夜晚、秋天、櫻花、
 export function mountControls(app) {
   const add = (el, html) => el.insertAdjacentHTML('beforeend', html);
   STEP_UI.forEach((label, k) => add($('steps'), `<label><input type="checkbox" data-step="${k + 1}"> <span>${k + 1}. <span>${t(label)}</span></span></label>`));
-  PROP_UI.forEach(([k, label]) => add($('props'), `<label><input type="checkbox" data-prop="${k}"> ${t(label)}</label>`));
-  VIP_PROPS.forEach(([k]) => add($('props'), `<label data-vip="${k}" hidden><input type="checkbox" data-prop="${k}"> <span></span></label>`));
+  PROPS.forEach(({ key, label, vip }) => add($('props'), vip ? `<label data-vip="${key}" hidden><input type="checkbox" data-prop="${key}"> <span></span></label>`
+    : `<label><input type="checkbox" data-prop="${key}"> ${t(label)}</label>`));
   for (const name in PALETTES) $('palette').add(new Option(t(PALETTE_NAMES[name] || name), name));
   COLOR_UI.forEach(([k, label]) => add($('colors'), `<label>${t(label)}<input type="color" data-key="${k}"></label>`));
   SLIDERS.forEach(([k, label, step, group]) => add(document.querySelector(`[data-sliders="${group}"]`),
@@ -94,9 +92,9 @@ export function mountControls(app) {
     if (opt && show) opt.text = t('🎆 煙火（VIP 限定）');
     sel.value = app.cfg.theme;
     $('vipBox').hidden = !app.vip;
-    for (const [k, label] of VIP_PROPS) {
-      const el = document.querySelector(`[data-vip="${k}"]`);
-      el.hidden = !(app.vip || app.cfg.props.includes(k));
+    for (const { key, label } of PROPS.filter(p => p.vip)) {
+      const el = document.querySelector(`[data-vip="${key}"]`);
+      el.hidden = !(app.vip || app.cfg.props.includes(key));
       el.querySelector('span').textContent = t(label);
     }
   };

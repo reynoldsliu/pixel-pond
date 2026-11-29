@@ -51,6 +51,14 @@ export function placeSprite(src, x0, b, k) {
   return { x1, y1, w, h, px, base: b, cx: x0, cy: y1 + h * 0.35, r: w * 0.4 };
 }
 
+// 一組畫格放到 p = [x, 根部 y]：有 frame(t)（依時間挑第幾格）就帶著 frames，paintObjects 會換格；只有一張就是不動的物件
+export function placeFrames(list, frame, [x, b], k, props) {
+  const placed = list.map(f => placeSprite(f, x, b, k));
+  return Object.assign(placed[0], { sway: 0, ph: 0, anim: null }, frame ? { frames: placed.map(f => f.px), frame } : {}, props);
+}
+// (x, y) 前面有會擺動的樹或花草擋著（寬 ±half）：站在那裡的東西會被蓋住
+export const behindTree = (objs, x, y, half) => objs.some(o => o.sway && o.base > y && o.y1 < y && o.x1 < x + half && o.x1 + o.w > x - half);
+
 // art（選填）：{ items: [{ category, role, name, sprite }] }。需要 G.path、G.kind、G.land（地面圖層）與 G.pickWater（水面圖層）
 export function buildObjects(G, art) {
   const { cfg, eco, sea, habitat, W, H, N, s, R, C, hz, GH, cx, cy, rx, ry, persp, treeSize, jitter, water, depth, distW, distL, topY, isFarLand, isFarWater, light, face, path, wIdx, pickWater } = G;
@@ -156,7 +164,7 @@ export function buildObjects(G, art) {
   // 地標：遺跡 r、火堆 f、遺落工具 t、小帳篷 k、烤肉組 b，放在近側與左右的草地上，彼此分開
   const spots = [];
   const hidden = (x, y) => objs.some(o => o.role === 'frame' && o.base > y && x + 6 * s >= o.x1 && x - 6 * s < o.x1 + o.w && y >= o.y1); // 前景的畫框樹會擋住
-  for (const L of sceneOk('feature', G) ? String(cfg.props).replace(/[^rftkb]/g, '') : '') {
+  for (const L of sceneOk('feature', G) ? [...String(cfg.props)].filter(L => Object.hasOwn(FEATURES, L)) : '') {
     const pool = items.filter(a => a.role === 'feature' && featureLetter(a.name) === L).sort(() => R() - 0.5);
     const names = [...FEATURES[L]].sort(() => R() - 0.5);
     const count = 'fkb'.includes(L) ? 1 : 2;

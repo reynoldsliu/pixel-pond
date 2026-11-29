@@ -3,10 +3,12 @@
 // 切換不重新載入：靜態文字由 translateDom 依「原文 key」重翻，動態文字由各面板聽 langchange 事件重畫。
 // ponytail: 一張 zh→en 對照表；要加第三種語言時再改成 { key: { en, ja } }。
 
+import { local } from './dom.js';
+
 const pick = () => {
   const q = new URLSearchParams(location.search).get('lang');
   if (q === 'en' || q === 'zh') return q;
-  try { const s = localStorage.getItem('lang'); if (s === 'en' || s === 'zh') return s; } catch { /* 無痕模式 */ }
+  const s = local.get('lang'); if (s === 'en' || s === 'zh') return s;
   return /^zh/i.test(navigator.language) ? 'zh' : 'en';
 };
 export let lang = pick();
@@ -14,7 +16,7 @@ export let lang = pick();
 export function setLang(l) {
   if (l === lang) return;
   lang = l;
-  try { localStorage.setItem('lang', l); } catch { /* 無痕模式 */ }
+  local.set('lang', l);
   const u = new URL(location.href);
   if (u.searchParams.has('lang')) { u.searchParams.delete('lang'); history.replaceState(null, '', u.href); }
   translateDom();

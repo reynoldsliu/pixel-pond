@@ -33,6 +33,15 @@ export function builder() {
     },
   };
 }
+// 同一個角色的多張畫格對齊成同樣大小（以根部欄 ax、最下一列對齊），才能直接換格
+export function frames(list) {
+  const L = Math.max(...list.map(f => f.ax)), Rt = Math.max(...list.map(f => f.w - f.ax)), h = Math.max(...list.map(f => f.h)), w = L + Rt;
+  return list.map(f => {
+    const px = new Uint8ClampedArray(w * h * 4), ox = L - f.ax, oy = h - f.h;
+    for (let r = 0; r < f.h; r++) px.set(f.px.subarray(r * f.w * 4, (r + 1) * f.w * 4), ((r + oy) * w + ox) * 4);
+    return { w, h, px, ax: L };
+  });
+}
 export const line = (b, x0, y0, x1, y1, col) => {
   const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
   for (let k = 0; k <= n; k++) b.set(x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n, typeof col === 'function' ? col(k) : col);

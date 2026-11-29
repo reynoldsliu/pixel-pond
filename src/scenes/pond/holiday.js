@@ -4,8 +4,8 @@
 import { LOOP, THEMES } from '../../core/config.js';
 import { TAU } from '../../core/math.js';
 import { hash, hex, mix, rng, shade } from '../../core/color.js';
-import { builder, envK } from '../../sprites/library.js';
-import { swayDx, placeSprite, castShadows } from './objects.js';
+import { builder, envK, frames } from '../../sprites/library.js';
+import { swayDx, placeSprite, placeFrames, behindTree, castShadows } from './objects.js';
 import { groundOk } from './rules.js';
 
 const toHex = c => '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
@@ -72,16 +72,6 @@ function santa(k, pose = 'idle') {
   if (pose === 'hop') fill(-1, 1, -11, -11, shade([150, 60, 60], k)); // 張嘴大笑
   fill(-3, 3, -14, -14, white); fill(-2, 2, -15, -15, red); fill(-1, 1, -16, -16, red); fill(1, 2, -17, -17, red); fill(3, 3, -17, -17, white);
   return b.done();
-}
-
-// 同一個角色的多張畫格對齊成同樣大小（以根部欄 ax、最下一列對齊），才能直接換格
-export function frames(list) {
-  const L = Math.max(...list.map(f => f.ax)), Rt = Math.max(...list.map(f => f.w - f.ax)), h = Math.max(...list.map(f => f.h)), w = L + Rt;
-  return list.map(f => {
-    const px = new Uint8ClampedArray(w * h * 4), ox = L - f.ax, oy = h - f.h;
-    for (let r = 0; r < f.h; r++) px.set(f.px.subarray(r * f.w * 4, (r + 1) * f.w * 4), ((r + oy) * w + ox) * 4);
-    return { w, h, px, ax: L };
-  });
 }
 
 // 薑餅屋（舊版的 1.5 倍大）：餅乾牆、巧克力屋頂鋪糖霜、糖果裝飾、煙囪；窗戶透出暖光（夜裡也亮）
@@ -185,9 +175,7 @@ export function buildHoliday(S) {
   // anim：[畫格, 依時間挑格的函式]，影子用第一格
   const added = [], put = (sprite, p, item, anim) => {
     if (!p) return null;
-    const [list, frame] = anim || [[sprite]], placed = list.map(f => placeSprite(f, p[0], p[1], zoom));
-    const o = Object.assign(placed[0], { role: 'xmas', item, sway: 0, ph: 0, anim: null });
-    if (anim) Object.assign(o, { frames: placed.map(f => f.px), frame });
+    const [list, frame] = anim || [[sprite]], o = placeFrames(list, frame, p, zoom, { role: 'xmas', item });
     added.push(o);
     return o;
   };
@@ -231,7 +219,7 @@ export function buildHoliday(S) {
       const p = spot(0.2, 0.8);
       if (!p) break;
       const mate = [p[0] - 14 * zoom, p[1] + zoom], box = [p[0] + 14 * zoom, p[1] + zoom];
-      const hidden = objs.some(o => o.sway && o.base > p[1] && o.y1 < p[1] && o.x1 < p[0] + 20 * zoom && o.x1 + o.w > p[0] - 20 * zoom); // 前面有樹會擋住
+      const hidden = behindTree(objs, p[0], p[1], 20 * zoom);
       if (hidden || !ok(...mate) || !ok(...box)) { taken.pop(); continue; }
       // 聖誕老人：先揮手、停一下，再「呵呵」大笑（身體一顛一顛、頭上冒對話框）
       const sf = frames(['idle', 'wave1', 'wave2', 'hop'].map(pose => santa(k, pose)));
