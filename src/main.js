@@ -12,6 +12,7 @@ import { mountExport } from './ui/panels/export.js';
 import { mountRegion } from './ui/panels/region.js';
 import { deriveConfig, fetchWeather } from './ui/realworld.js';
 import { lang, setLang, translateDom } from './ui/i18n.js';
+import { mountTour } from './ui/tour.js';
 
 // 事件：config（設定變了）、scene（場景重建了）、photo（照片換了）
 class App extends EventTarget {
@@ -75,6 +76,7 @@ else {
   $('lang').onclick = () => setLang(lang === 'en' ? 'zh' : 'en');
   addEventListener('langchange', () => { langBtn(); app.refreshText(); });
   [mountControls, mountRegion, mountArt, mountPhoto, mountPixelate, mountExport].forEach(mount => mount(app));
+  mountTour();
 }
 
 app.apply();

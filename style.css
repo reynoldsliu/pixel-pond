@@ -64,3 +64,18 @@ ul.species i { color: var(--muted); }
 ul.species .why { display: block; color: var(--muted); }
 #geoQ { flex: 1; min-width: 0; }
 h1 .lang { float: right; font-size: 12px; padding: 2px 8px; }
+
+/* 新手導覽 */
+#tourBtn { position: fixed; left: 16px; bottom: 16px; z-index: 20; margin: 0; font-size: 12px; padding: 4px 10px; border-radius: 99px; opacity: .75; }
+#tourBtn:hover, #tourBtn.new { opacity: 1; }
+#tourBtn.new { border-color: var(--accent); animation: tourPulse 1.6s ease-in-out infinite; }
+@keyframes tourPulse { 50% { box-shadow: 0 0 0 6px rgba(124, 195, 176, .25); } }
+#tourBox { position: fixed; z-index: 30; pointer-events: none; border: 2px solid var(--accent); border-radius: 8px;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, .5); transition: all .25s; }
+#tourTip { position: fixed; z-index: 31; width: 280px; background: var(--panel); border: 1px solid var(--accent); border-radius: 8px;
+  padding: 12px; box-shadow: 0 8px 24px rgba(0, 0, 0, .4); }
+#tourTip p { margin: 6px 0 4px; font-size: 13px; }
+#tourTip .n { float: right; color: var(--muted); font-size: 12px; }
+#tourTip .row { flex-wrap: wrap; }
+#tourTip .row > * { flex: 1 0 auto; }
+#tourBox[hidden], #tourTip[hidden], body.wp #tourBtn { display: none; }
