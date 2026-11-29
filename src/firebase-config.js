@@ -3,7 +3,7 @@
 // 改回 null = 不啟用登入，網站照舊只存在本機。
 export const firebaseConfig = {
   apiKey: 'AIzaSyDuvE8RN-MCum08CJbE_20Pao6Z8-Tkr5M',
-  authDomain: 'pixel-pond-2b530.firebaseapp.com',
+  authDomain: 'reynoldsliu.github.io',
   projectId: 'pixel-pond-2b530',
   storageBucket: 'pixel-pond-2b530.firebasestorage.app',
   messagingSenderId: '859207990661',

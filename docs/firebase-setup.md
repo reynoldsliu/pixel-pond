@@ -59,6 +59,15 @@ commit、push 之後，在 <https://reynoldsliu.github.io/pixel-pond/> 再測一
 - **限制 API 金鑰的使用網域**：Google Cloud 主控台 →「API 和服務」→「憑證」→ 點 Firebase 自動建立的「Browser key」→「網站限制」加上 `https://reynoldsliu.github.io/*` 與 `http://localhost:5173/*`。
 - **登入畫面的名稱與隱私權政策**：Google Cloud 主控台 →「Google Auth Platform」→「品牌（Branding）」填 App 名稱、支援信箱、首頁與隱私權政策網址。公開給大家用之前建議補上隱私權政策頁。
 
+## 手機登入：登入頁放在自己的網域
+手機瀏覽器會把不同網域的暫存資料隔開，登入頁放在 `firebaseapp.com` 時會出現「missing initial state」。
+所以 `authDomain` 設成 `reynoldsliu.github.io`，登入頁檔案放在個人網站 repo（`reynoldsliu.github.io`）的 `__/auth/`：
+- `handler`、`handler.js`、`experiments.js`、`iframe`、`iframe.js`：從 `https://pixel-pond-2b530.firebaseapp.com/__/auth/<檔名>` 原樣下載。
+- `__/firebase/init.json`：手寫，內容同 `src/firebase-config.js`。
+- 根目錄要有空的 `.nojekyll`，GitHub Pages 才會提供 `_` 開頭的資料夾。
+- Google Cloud → 憑證 → OAuth 2.0 用戶端（Web client）→ 已授權的重新導向 URI 要有 `https://reynoldsliu.github.io/__/auth/handler`。
+- Firebase SDK 升級大版本時，重新下載上面 5 個檔案。
+
 ## 已知限制
 - **照片不同步**：只同步作品的設定與縮圖；照片仍只在原本的裝置（雲端存照片是第三階段）。
 - **LINE、FB、IG 內建瀏覽器不能用 Google 登入**：Google 會擋，網頁會提示先「用瀏覽器開啟」。
