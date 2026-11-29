@@ -33,6 +33,7 @@ class App extends EventTarget {
     this.vip = on;
     this.cfg.gold = on ? 1 : 0;
     if (!on && this.cfg.theme === 'fireworks') this.cfg.theme = '';
+    if (!on) this.cfg.props = this.cfg.props.replace(/[wam]/g, ''); // VIP 地標
     this.#emit('vip');
     this.apply();
   }

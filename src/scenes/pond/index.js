@@ -11,6 +11,7 @@ import { buildObjects, paintObjects } from './objects.js';
 import { buildWaterTones, buildWaterDetails, toneBankReflection, toneTreeReflection, toneShore, toneSurfaceLife, paintWaterline, paintLeaves, toneSwell, toneSurf, paintSwash } from './water.js';
 import { buildLife, toneLife, paintLife } from './life.js';
 import { buildBirds, toneBirds, paintBirds } from './birds.js';
+import { buildVip } from './vip.js';
 import { snowColors, buildHoliday, paintLights, paintSleigh, paintSnow, paintFireworks } from './holiday.js';
 
 // art（選填）：{ items: [{ category, role, name, sprite }], ground: { w, h, px } }
@@ -24,6 +25,7 @@ export function buildScene(cfg, W, H, art) {
   Object.assign(S, buildBirds(S));
   S.period = S.hz && !cfg.phone ? SKY_LOOP : LOOP; // 一個完整循環的秒數：有天空時要等雲飄回原位（phone：手機桌布，雲不動，15 秒影片才接得起來）
   Object.assign(S, buildHoliday(S));
+  buildVip(S); // VIP 彩蛋地標（摩天輪、翻跟斗的小人、蘑菇愛心），加進 objs
   S.type = 'pond';
   return S;
 }

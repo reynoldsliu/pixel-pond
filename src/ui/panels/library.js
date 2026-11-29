@@ -163,7 +163,7 @@ export function mountLibrary(app) {
         if (saved && saved !== lang) setLang(saved); else if (!saved) cloud.setLangPref(u.uid, lang);
         app.setVip(vip === true);
         await syncWorks();
-        if (vip === true) status(t('✨ VIP 彩蛋已解鎖：池塘裡的金色錦鯉、節日主題多了「🎆 煙火」'));
+        if (vip === true) status(t('✨ VIP 彩蛋已解鎖：池塘裡的金色錦鯉、節日主題「🎆 煙火」、地標「摩天輪、翻跟斗的小人、蘑菇愛心」'));
       } catch (e) { status(t('同步失敗：{err}', { err: e.code || e.message })); }
       renderWorks();
     }).catch(e => status(t('連不上登入服務：{err}', { err: e.message })));

@@ -263,3 +263,15 @@ console.log('ok');
   assert.strictEqual(decodeConfig('gold=abc').gold, 0);
 }
 console.log('vip ok');
+
+// VIP 地標：三個都放得進去、會動、循環接得起來；不開就不在
+{
+  const base = { ...DEFAULTS, props: 'pwam' }, S = frame(base, 0).S;
+  for (const item of ['wheel', 'kid', 'heart']) assert(S.objs.some(o => o.role === 'vip' && o.item === item), `vip ${item} placed`);
+  assert(!frame(DEFAULTS, 0).S.objs.some(o => o.role === 'vip'), 'no vip landmarks by default');
+  assert.deepStrictEqual(frame(DEFAULTS, 0).S.fish.map(f => [f.x, f.y]), S.fish.map(f => [f.x, f.y]), 'vip landmarks keep the layout');
+  for (const it of ['wheel', 'kid', 'heart']) { const o = S.objs.find(o => o.item === it); assert(new Set([0.3, 1.2, 1.35, 2.2, 3.1].map(o.frame)).size > 1, `${it} animates`); }
+  for (const t of [0, 1.3, 3.7]) assert.strictEqual(diff(frame(base, t).out, frame(base, t + SKY_LOOP).out), 0, `seamless vip landmarks at ${t}`);
+  assert.strictEqual(decodeConfig('props=pwamx').props, 'pwam');
+}
+console.log('vip landmarks ok');

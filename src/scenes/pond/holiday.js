@@ -74,7 +74,7 @@ function santa(k, pose = 'idle') {
 }
 
 // 同一個角色的多張畫格對齊成同樣大小（以根部欄 ax、最下一列對齊），才能直接換格
-function frames(list) {
+export function frames(list) {
   const L = Math.max(...list.map(f => f.ax)), Rt = Math.max(...list.map(f => f.w - f.ax)), h = Math.max(...list.map(f => f.h)), w = L + Rt;
   return list.map(f => {
     const px = new Uint8ClampedArray(w * h * 4), ox = L - f.ax, oy = h - f.h;

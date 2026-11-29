@@ -3,7 +3,7 @@ import { PALETTES } from './config.js';
 // 一句話描述 → 設定差異（關鍵字規則）
 // ponytail: 關鍵字規則，不接 LLM。上線後想接 API，只要換掉 parsePrompt（回傳同樣的 {patch, matched}）。
 // 時段規則放前面（整組配色），季節規則放後面（只覆蓋樹與草），所以「秋天黃昏」= 黃昏天空 + 秋葉。
-// props（p 小徑 / r 遺跡 / f 火堆 / t 工具）會累加：「遺跡旁的火堆」= 'rf'。
+// props（p 小徑 / r 遺跡 / f 火堆 / t 工具；VIP 彩蛋 w 摩天輪 / a 翻跟斗 / m 蘑菇愛心只從選單開）會累加：「遺跡旁的火堆」= 'rf'。
 // 整組配色先到先用：「聖誕夜」= 夜晚配色 + 聖誕燈飾與雪（時段規則排在前面所以優先）。
 // 第 4 欄 true = 節日詞：比對前先從句子裡拿掉，避免「聖誕」的字又觸發別的規則（例如 christmas day 的 day）。
 export const PROMPT_RULES = [

@@ -282,7 +282,8 @@ const EN = {
   '請長按網址複製': 'Long-press the URL to copy', '💾 儲存影片': '💾 Save video',
   // ---------- 節日主題與分享 ----------
   '節日主題': 'Holiday theme', '無': 'None', '❄️ 下雪': '❄️ Snow', '🎄 聖誕節（雪＋燈飾）': '🎄 Christmas (snow + lights)', '🎆 煙火（VIP 限定）': '🎆 Fireworks (VIP only)',
-  '✨ VIP 彩蛋已解鎖：池塘裡的金色錦鯉、節日主題多了「🎆 煙火」': '✨ VIP perks unlocked: a golden koi in the pond, and a "🎆 Fireworks" holiday theme',
+  '✨ VIP 彩蛋已解鎖：池塘裡的金色錦鯉、節日主題「🎆 煙火」、地標「摩天輪、翻跟斗的小人、蘑菇愛心」': '✨ VIP perks unlocked: a golden koi, the "🎆 Fireworks" theme, and landmarks: Ferris wheel, tumbling kid, mushroom heart',
+  '🎡 摩天輪（VIP）': '🎡 Ferris wheel (VIP)', '🤸 翻跟斗的小人（VIP）': '🤸 Tumbling kid (VIP)', '🍄 蘑菇愛心（VIP）': '🍄 Mushroom heart (VIP)',
   '🎄 試試聖誕模式': '🎄 Try Christmas mode', '聖誕節的夜晚，下著雪': 'Christmas night, snowing',
   '📤 分享給朋友': '📤 Share with friends', '我做了一張會動的像素池塘，點開可以一起玩：': 'I made a living pixel pond — open it and play:',
   '已複製連結 ✓': 'Link copied ✓',
