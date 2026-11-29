@@ -1,4 +1,5 @@
-// 尼斯湖水怪：只在「大型湖泊 + 晚上 + 起霧」時才可能出現，機率 cfg.nessie %（預設 0.1%，VIP 可調）。
+// 尼斯湖水怪：只在「大型湖泊 + 晚上 + 起霧」時才可能出現，機率跟其他隱藏事件共用 cfg.rare，
+// 但取三次方讓它更稀有：rare 10%（預設）→ 0.1%，rare 50% → 12.5%，rare 100% → 一定出現。
 // 一個循環：從湖面慢慢浮起（長脖子、小頭、兩個背峰）→ 往前滑行、頭左右張望 → 沉下去；水下時游回原處，所以接得起來。
 // 剪影是很暗的灰綠，之後的霧會把牠蓋得朦朦朧朧。用自己的亂數，不換掉整張畫。
 import { LOOP } from '../../core/config.js';
@@ -11,7 +12,7 @@ export function buildNessie(S) {
   const { cfg, W, hz, GH, s, wIdx, depth, water, habitat, C } = S;
   if (habitat !== 'lake' || wxOf(cfg) !== 'fog' || envK(C) >= 0.7 || !wIdx.length) return { nessie: null };
   const R = rng(cfg.seed * 59 + 17);
-  if (R() * 100 >= cfg.nessie) return { nessie: null };
+  if (R() >= (cfg.rare / 100) ** 3) return { nessie: null };
   const z = Math.max(1, Math.round(s)), glide = 24 * z;
   for (let n = 0; n < 300; n++) {
     const i = wIdx[(R() * wIdx.length) | 0], x = i % W, y = (i / W) | 0, dir = R() < 0.5 ? -1 : 1;

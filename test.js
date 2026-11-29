@@ -154,7 +154,7 @@ assert.strictEqual(diff(frame(zoo, 0.5).out, frame(zoo, 0.5 + LOOP).out), 0, 'an
   assert.strictEqual(encodeConfig({ ...DEFAULTS, trees: 3 }), 'trees=3');
   assert.deepStrictEqual(decodeConfig(encodeConfig({ ...DEFAULTS, ...PALETTES.night, palette: 'night', wind: 2 })), sanitize({ ...DEFAULTS, ...PALETTES.night, palette: 'night', wind: 2 }));
   // 網址精簡：顏色跟配色一樣不寫、VIP 的條件（機率、金色錦鯉）不寫也不讀
-  assert.strictEqual(encodeConfig({ ...DEFAULTS, ...PALETTES.night, palette: 'night', rare: 50, nessie: 3, gold: 1 }), 'palette=night');
+  assert.strictEqual(encodeConfig({ ...DEFAULTS, ...PALETTES.night, palette: 'night', rare: 50, gold: 1 }), 'palette=night');
   assert.strictEqual(decodeConfig('palette=night&grass=%23ff0000').grass, '#ff0000');
   assert.strictEqual(decodeConfig('palette=night').deep, PALETTES.night.deep);
 }
@@ -296,7 +296,7 @@ console.log('vip landmarks ok');
   assert(diff(frame(sea, 0.5).out, frame({ ...sea, habitat: 'ocean' }, 0.5).out) === 0);
   const kids = frame({ ...DEFAULTS, props: 'pa', kids: 10 }, 0).S.objs.filter(o => o.item === 'kid').length;
   assert(kids >= 8, `up to 10 kids (${kids})`);
-  assert.strictEqual(decodeConfig('kids=99&rare=-5').kids, 10); assert.strictEqual(decodeConfig('rare=50&nessie=9').rare, DEFAULTS.rare); assert.strictEqual(sanitize({ ...DEFAULTS, rare: -5 }).rare, 0);
+  assert.strictEqual(decodeConfig('kids=99&rare=-5').kids, 10); assert.strictEqual(decodeConfig('rare=50').rare, DEFAULTS.rare); assert.strictEqual(sanitize({ ...DEFAULTS, rare: -5 }).rare, 0);
 }
 console.log('ocean ok');
 
@@ -336,15 +336,15 @@ console.log('weather ok');
 
 // 尼斯湖水怪：只在「大型湖泊 + 晚上 + 霧」；機率 0 不出現；會動、循環接得起來
 {
-  const night = { ...DEFAULTS, ...PALETTES.night, palette: 'night', habitat: 'lake', weather: 'fog', nessie: 100 };
+  const night = { ...DEFAULTS, ...PALETTES.night, palette: 'night', habitat: 'lake', weather: 'fog', rare: 100 };
   let seen = 0;
   for (let seed = 1; seed <= 10; seed++) seen += !!frame({ ...night, seed }, 0).S.nessie;
   assert(seen >= 8, `nessie appears when allowed (${seen}/10)`);
-  for (const no of [{ habitat: 'pond' }, { habitat: 'ocean' }, { weather: 'clear' }, { weather: 'rain' }, { ...PALETTES.forest, palette: 'forest' }, { nessie: 0 }])
+  for (const no of [{ habitat: 'pond' }, { habitat: 'ocean' }, { weather: 'clear' }, { weather: 'rain' }, { ...PALETTES.forest, palette: 'forest' }, { rare: 0 }, { rare: 10, seed: 1 }])
     for (let seed = 1; seed <= 5; seed++) assert(!frame({ ...night, ...no, seed }, 0).S.nessie, `no nessie with ${JSON.stringify(no).slice(0, 40)}`);
   const c = { ...night, seed: [1, 2, 3, 4, 5].find(seed => frame({ ...night, seed }, 0).S.nessie) };
   for (const t of [0.3, 2.5, 4.4]) assert.strictEqual(diff(frame(c, t).out, frame(c, t + SKY_LOOP).out), 0, `seamless nessie at ${t}`);
-  assert(diff(frame(c, 2).out, frame({ ...c, nessie: 0 }, 2).out) > 0, 'nessie is drawn');
-  assert.strictEqual(DEFAULTS.nessie, 0.1);
+  assert(diff(frame(c, 2).out, frame({ ...c, rare: 0 }, 2).out) > 0, 'nessie is drawn');
+  assert(!('nessie' in DEFAULTS), 'nessie shares the hidden-event chance');
 }
 console.log('nessie ok');

@@ -21,8 +21,7 @@ export const DEFAULTS = Object.assign({
   // month 0 = 跟著今天；live 1 = 依當地時間與天氣即時換色；exclude = GBIF 附近查無紀錄而排除的物種
   habitat: 'pond', birds: 1, theme: '', lat: '', lon: '', elev: '', kp: '', place: '', month: 0, live: 0, exclude: '',
   weather: '', // 手動天氣：'' = 跟著即時天氣（沒有就晴）、clear、cloudy、fog、rain
-  nessie: 0.1, // 尼斯湖水怪的機率 %（大型湖泊 + 晚上 + 霧），VIP 可調
-  kids: 1, rare: 10, // kids：翻跟斗的小人有幾個；rare：低機率事件（海豚頂球、禮物單獨落在空地）的機率 %，VIP 可調
+  kids: 1, rare: 10, // kids：翻跟斗的小人有幾個；rare：隱藏事件的機率 %，VIP 可調（各事件怎麼換算見各自的檔案）
   gold: 0, // VIP 彩蛋：金色錦鯉（VIP 登入時自動打開，寫進網址，桌布與分享也帶著）
 }, PALETTES.forest);
 
@@ -37,7 +36,7 @@ export const RANGES = {
   birds: [0, 3], month: [0, 12],
   wind: [0, 3], speed: [0.2, 3], wobble: [0, 3], depth: [4, 30], ripples: [0, 2], sparkles: [0, 2], leaves: [0, 30],
   artSize: [0.4, 2.5], width: [160, 480], fps: [6, 60],
-  kids: [1, 10], rare: [0, 100], nessie: [0, 100], // VIP：翻跟斗的小人數量、低機率事件的機率（%）
+  kids: [1, 10], rare: [0, 100], // VIP：翻跟斗的小人數量、隱藏事件的機率（%）
 };
 
 export function sanitize(c) {
@@ -69,8 +68,8 @@ export function sanitize(c) {
 
 // 設定 ↔ 網址 query 字串：只寫使用者選的、跟預設不同的值，網址比較短。
 //   顏色跟所選配色一樣就不寫（讀回來時由配色補上）；
-//   條件類的值不寫、也不讀：機率（rare、nessie）是 VIP 存在本機的偏好，金色錦鯉（gold）看登入的帳號
-const NOT_IN_URL = new Set(['rare', 'nessie', 'gold']);
+//   條件類的值不寫、也不讀：隱藏事件的機率（rare）是 VIP 存在本機的偏好，金色錦鯉（gold）看登入的帳號
+const NOT_IN_URL = new Set(['rare', 'gold']);
 const palOf = c => PALETTES[Object.hasOwn(PALETTES, c.palette) ? c.palette : 'forest'];
 export const encodeConfig = c => new URLSearchParams(Object.keys(DEFAULTS)
   .filter(k => !NOT_IN_URL.has(k) && String(c[k]) !== String(COLOR_KEYS.includes(k) ? palOf(c)[k] : DEFAULTS[k]))

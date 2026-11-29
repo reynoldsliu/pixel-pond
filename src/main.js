@@ -16,8 +16,8 @@ import { lang, setLang, t, translateDom } from './ui/i18n.js';
 import { mountTour } from './ui/tour.js';
 import { VERSION, DATE } from './version.js';
 
-// VIP 在這台裝置上調的機率（低機率事件、尼斯湖水怪）
-const vipPrefs = () => { try { const p = JSON.parse(localStorage.getItem('vipPrefs')) || {}; return { rare: p.rare ?? DEFAULTS.rare, nessie: p.nessie ?? DEFAULTS.nessie }; } catch { return { rare: DEFAULTS.rare, nessie: DEFAULTS.nessie }; } };
+// VIP 在這台裝置上調的隱藏事件機率
+const vipPrefs = () => { try { return { rare: JSON.parse(localStorage.getItem('vipPrefs'))?.rare ?? DEFAULTS.rare }; } catch { return { rare: DEFAULTS.rare }; } };
 
 // 事件：config（設定變了）、scene（場景重建了）、photo（照片換了）
 class App extends EventTarget {
@@ -36,7 +36,7 @@ class App extends EventTarget {
     this.vip = on;
     try { localStorage.setItem('vip', on ? '1' : '0'); } catch { /* 無痕模式 */ } // 桌布模式沒有登入面板，靠這個記得
     this.cfg.gold = on ? 1 : 0;
-    Object.assign(this.cfg, on ? vipPrefs() : { rare: DEFAULTS.rare, nessie: DEFAULTS.nessie }); // 機率是 VIP 自己的偏好，不在網址裡
+    Object.assign(this.cfg, on ? vipPrefs() : { rare: DEFAULTS.rare }); // 機率是 VIP 自己的偏好，不在網址裡
     if (!on && this.cfg.theme === 'fireworks') this.cfg.theme = '';
     if (!on) this.cfg.props = this.cfg.props.replace(/[wam]/g, ''); // VIP 地標
     this.#emit('vip');
@@ -48,7 +48,7 @@ class App extends EventTarget {
     if (this.vip) { if (this.cfg !== this.#seen) Object.assign(this.cfg, vipPrefs()); this.cfg.gold = 1; }
     this.#seen = this.cfg;
     sanitize(this.cfg);
-    if (this.vip) try { localStorage.setItem('vipPrefs', JSON.stringify({ rare: this.cfg.rare, nessie: this.cfg.nessie })); } catch { /* 無痕模式 */ }
+    if (this.vip) try { localStorage.setItem('vipPrefs', JSON.stringify({ rare: this.cfg.rare })); } catch { /* 無痕模式 */ }
     if (!this.wallpaper) history.replaceState(null, '', '#' + encodeConfig(this.cfg));
     this.#emit('config');
     this.rebuild();
