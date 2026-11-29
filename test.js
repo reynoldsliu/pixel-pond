@@ -216,7 +216,16 @@ assert.strictEqual(buildScene(DEFAULTS, 160, 90).period, SKY_LOOP);
   assert.strictEqual(decodeConfig('theme=toString').theme, '');
   const xmas = { ...DEFAULTS, theme: 'xmas', horizon: 0 }, plain = buildScene({ ...xmas, theme: '' }, 320, 180), S = buildScene(xmas, 320, 180);
   assert(S.snow.length > 100 && S.lights.length > 20, 'snow and lights');
-  assert.deepStrictEqual(S.objs.map(o => [o.x1, o.y1]), plain.objs.map(o => [o.x1, o.y1]), 'theme keeps the layout');
+  assert.deepStrictEqual(S.objs.filter(o => o.role !== 'xmas').map(o => [o.x1, o.y1]), plain.objs.map(o => [o.x1, o.y1]), 'theme keeps the layout');
+  // 麋鹿＋禮物一定有；雪橇與地上的聖誕老人二選一（換種子兩種都會出現）
+  const events = new Set();
+  for (let seed = 1; seed <= 12; seed++) {
+    const X = buildScene({ ...DEFAULTS, theme: 'xmas', seed }, 320, 180), extra = X.objs.filter(o => o.role === 'xmas').length;
+    assert(extra >= 3, `reindeer and gifts on the ground (seed ${seed})`);
+    events.add(X.sleigh ? 'sleigh' : 'santa');
+    for (const t of [1.5, 4.2]) assert.strictEqual(diff(frame({ ...DEFAULTS, theme: 'xmas', seed }, t).out, frame({ ...DEFAULTS, theme: 'xmas', seed }, t + SKY_LOOP).out), 0, `seamless xmas sky loop (seed ${seed})`);
+  }
+  assert.deepStrictEqual([...events].sort(), ['santa', 'sleigh']);
   assert(S.C.grass[0] > 200, 'snowy ground');
   for (const t of [0.4, 2.2]) assert.strictEqual(diff(frame(xmas, t).out, frame(xmas, t + LOOP).out), 0, `seamless snow loop at ${t}`);
 }

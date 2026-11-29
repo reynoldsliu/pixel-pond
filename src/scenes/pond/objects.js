@@ -165,7 +165,7 @@ export function buildObjects(G, art) {
 }
 
 // 投影：每個站在地上的物件往右下拖一塊扁橢圓，壓暗一階、偏冷（靜態，直接畫進地面）
-function castShadows({ W, H, N, water, kind, land }, objs) {
+export function castShadows({ W, H, N, water, kind, land }, objs) {
   const shaded = new Uint8Array(N);
   for (const o of objs) {
     if (o.role === 'water' || o.role === 'lip') continue;
