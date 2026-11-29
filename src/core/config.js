@@ -6,7 +6,10 @@ export const PALETTES = {
   night:  { sky: '#6f7fc0', shallow: '#2c5c78', deep: '#0a1630', grass: '#26492f', dirt: '#3e3328', foliage: '#163322', trunk: '#2a1d16', leaf: '#4f7a4a' },
   autumn: { sky: '#e9f0f5', shallow: '#6aaab0', deep: '#24506a', grass: '#8f9a48', dirt: '#80603e', foliage: '#c0602a', trunk: '#4e3322', leaf: '#e8a03a' },
   sakura: { sky: '#e6f4ff', shallow: '#76c6cc', deep: '#2a5a86', grass: '#6fae52', dirt: '#8b6a43', foliage: '#e594b2', trunk: '#5b3b25', leaf: '#f7c6d8' },
+  winter: { sky: '#d6e2ec', shallow: '#6f9fb0', deep: '#22405a', grass: '#e4ecf2', dirt: '#7d7a78', foliage: '#244a3a', trunk: '#4a3528', leaf: '#ffffff' },
 };
+// 節日／天氣主題：畫面特效（雪地、下雪、燈飾），配色另由關鍵字或地點決定。theme 存在網址裡，分享與桌布都會帶著。
+export const THEMES = { snow: { snow: 1, lights: 0 }, xmas: { snow: 1, lights: 1 } };
 export const COLOR_KEYS = Object.keys(PALETTES.forest);
 
 export const DEFAULTS = Object.assign({
@@ -16,7 +19,7 @@ export const DEFAULTS = Object.assign({
   art: 1, artSize: 1, // art=1：有素材圖就用素材圖
   // 生態：habitat 水域類型；birds 鳥的多寡；lat/lon/elev/kp/place 選定的地點與它的氣候（空白 = 預設的溫帶歐亞）；
   // month 0 = 跟著今天；live 1 = 依當地時間與天氣即時換色；exclude = GBIF 附近查無紀錄而排除的物種
-  habitat: 'pond', birds: 1, lat: '', lon: '', elev: '', kp: '', place: '', month: 0, live: 0, exclude: '',
+  habitat: 'pond', birds: 1, theme: '', lat: '', lon: '', elev: '', kp: '', place: '', month: 0, live: 0, exclude: '',
 }, PALETTES.forest);
 
 export const LOOP = 5; // 秒（水面、動物、風）
@@ -45,6 +48,7 @@ export function sanitize(c) {
   c.live = +c.live ? 1 : 0;
   c.month = Math.round(c.month);
   if (!['pond', 'lake', 'coast', 'ocean'].includes(c.habitat)) c.habitat = DEFAULTS.habitat;
+  if (!Object.keys(THEMES).includes(c.theme)) c.theme = '';
   // 地點：座標四捨五入到 0.1°（約 11 km），網址不會帶著精確位置
   const la = +c.lat, lo = +c.lon;
   if (c.lat === '' || c.lon === '' || !Number.isFinite(la) || !Number.isFinite(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180) Object.assign(c, { lat: '', lon: '', elev: '', kp: '', place: '' });

@@ -8,7 +8,8 @@
     "test": "node test.js",
     "assets": "node tools/assets.js",
     "assets:builtin": "node tools/assets.js builtin",
-    "pack": "node tools/pack.js"
+    "pack": "node tools/pack.js",
+    "og": "node tools/og.js"
   },
   "type": "module"
 }

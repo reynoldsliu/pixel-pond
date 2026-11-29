@@ -153,7 +153,7 @@ const EN = {
   '對岸泥土和草的倒影、水線輕輕挪動': 'Far-bank mud and grass reflections; the waterline shifts gently',
   '漣漪、偶爾一閃的亮點、落葉、荷葉浮動': 'Ripples, occasional glints, falling leaves, bobbing lily pads',
   '小徑': 'Path', '遺跡': 'Ruins', '火堆': 'Campfire', '遺落工具': 'Lost tools',
-  '森林（範例）': 'Forest (sample)', '白天': 'Day', '黃昏': 'Sunset', '夜晚': 'Night', '秋天': 'Autumn', '櫻花': 'Cherry blossom',
+  '森林（範例）': 'Forest (sample)', '白天': 'Day', '黃昏': 'Sunset', '夜晚': 'Night', '秋天': 'Autumn', '櫻花': 'Cherry blossom', '冬天（雪地）': 'Winter (snow)', '下雪': 'Snow', '聖誕節': 'Christmas',
   '天空': 'Sky', '淺水': 'Shallow', '深水': 'Deep', '草地': 'Grass', '樹葉': 'Foliage',
   '天空比例（0 = 俯瞰全是地面）': 'Sky share (0 = top-down, all ground)',
   '池塘大小': 'Water size',
@@ -172,8 +172,8 @@ const EN = {
   '素材圖大小': 'Asset size',
   '解析度（像素寬，越小越粗）': 'Resolution (pixel width; smaller = chunkier)',
   'FPS 上限（桌布建議 12–24 省電）': 'FPS cap (12–24 saves power as a wallpaper)',
-  '沒認出關鍵字，試試：黃昏、夜晚、秋天、櫻花、下雨、起風、平靜、森林、荷葉、大／小、波光、深水、花、荒涼、遺跡、火堆、工具':
-    'No keywords recognized. Try: sunset, night, autumn, cherry, rain, wind, calm, forest, lily, big / small, sparkle, deep, flowers, barren, ruins, campfire, tools',
+  '沒認出關鍵字，試試：黃昏、夜晚、秋天、櫻花、下雪、聖誕節、下雨、起風、平靜、森林、荷葉、大／小、波光、深水、花、荒涼、遺跡、火堆、工具':
+    'No keywords recognized. Try: sunset, night, autumn, cherry, snow, Christmas, rain, wind, calm, forest, lily, big / small, sparkle, deep, flowers, barren, ruins, campfire, tools',
   '理解到：': 'Understood: ',
   '、': ', ',
   '水生動物': 'Water life', '俯瞰': 'Top-down', '大池塘': 'Big pond', '小池塘': 'Small pond', '波光': 'Glittering',
@@ -280,6 +280,11 @@ const EN = {
   '在 App 內建瀏覽器裡，下載、錄影、定位可能被擋。': 'Inside an app’s built-in browser, downloads, recording and location may be blocked. ',
   '用瀏覽器開啟': 'Open in browser', '請點右上角選單 →「在瀏覽器中開啟」': 'Tap the menu at the top right → “Open in browser”',
   '請長按網址複製': 'Long-press the URL to copy', '💾 儲存影片': '💾 Save video',
+  // ---------- 節日主題與分享 ----------
+  '節日主題': 'Holiday theme', '無': 'None', '❄️ 下雪': '❄️ Snow', '🎄 聖誕節（雪＋燈飾）': '🎄 Christmas (snow + lights)',
+  '🎄 試試聖誕模式': '🎄 Try Christmas mode', '聖誕節的夜晚，下著雪': 'Christmas night, snowing',
+  '📤 分享給朋友': '📤 Share with friends', '我做了一張會動的像素池塘，點開可以一起玩：': 'I made a living pixel pond — open it and play:',
+  '已複製連結 ✓': 'Link copied ✓',
   // ---------- 新手導覽 ----------
   '✨ 新手導覽': '✨ Quick tour', '作者首頁': 'Author’s site', '略過': 'Skip', '上一步': 'Back', '下一步': 'Next', '完成': 'Done',
   '歡迎來到像素池塘': 'Welcome to Pixel Pond',

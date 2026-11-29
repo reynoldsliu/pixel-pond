@@ -4,14 +4,32 @@ import { t } from '../i18n.js';
 
 const VIDEO_TYPES = ['video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
 
+// 舊版／內建瀏覽器沒有 clipboard API → 退回 execCommand（呼叫前要先選取文字）
+async function copy(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch { return !!document.execCommand?.('copy'); }
+}
+
 export function mountExport(app) {
   const view = app.stage.view;
   $('copy').onclick = async e => {
     const el = $('wpUrl');
     el.select(); el.setSelectionRange(0, el.value.length); // iOS 只認 setSelectionRange
-    let ok = false;
-    try { await navigator.clipboard.writeText(app.wallpaperUrl()); ok = true; } catch { ok = document.execCommand?.('copy'); } // 舊版／內建瀏覽器沒有 clipboard API
-    flash(e.target, ok ? t('已複製 ✓') : t('請長按網址複製'));
+    flash(e.target, await copy(app.wallpaperUrl()) ? t('已複製 ✓') : t('請長按網址複製'));
+  };
+
+  // 分享：手機分享面板（附目前畫面的圖＋編輯用連結）→ 沒有分享面板的手機／LINE 開 LINE 分享頁 → 電腦複製連結
+  // 圖用 toDataURL 同步產生：先 await 再呼叫 share，Safari 會認定不是使用者剛按的而拒絕
+  $('share').onclick = async e => {
+    const url = location.href, text = t('我做了一張會動的像素池塘，點開可以一起玩：');
+    const bin = atob(view.toDataURL('image/png').split(',')[1]), bytes = Uint8Array.from(bin, ch => ch.charCodeAt(0));
+    const files = [new File([bytes], `pixel-pond-${app.cfg.seed}.png`, { type: 'image/png' })];
+    try {
+      // 有附圖時把連結寫進文字：有些 App（例如 LINE）收圖時會丟掉 url 欄位
+      if (navigator.canShare?.({ files, text })) return await navigator.share({ files, text: `${text}\n${url}` });
+      if (navigator.share) return await navigator.share({ title: 'Pixel Pond', text, url });
+    } catch (err) { if (err.name === 'AbortError') return; }
+    if (/ Line\//i.test(navigator.userAgent) || matchMedia('(pointer: coarse)').matches) location.href = 'https://line.me/R/share?text=' + encodeURIComponent(`${text}\n${url}`);
+    else flash(e.target, await copy(url) ? t('已複製連結 ✓') : t('請長按網址複製'));
   };
   $('openWp').onclick = () => open(app.wallpaperUrl(), '_blank');
   $('png').onclick = () => view.toBlob(b => download(b, `pixel-pond-${app.cfg.seed}.png`));

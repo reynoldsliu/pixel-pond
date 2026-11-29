@@ -206,4 +206,18 @@ assert.strictEqual(buildScene(DEFAULTS, 160, 90).period, SKY_LOOP);
   assert(S.birds.length > 0 && S.birds.every(b => allowed.has(b.species)), 'birds come from the local ecosystem');
   for (const t of [0.4, 2.2]) assert.strictEqual(diff(frame(coast, t).out, frame(coast, t + LOOP).out), 0, `seamless coast loop at ${t}`);
 }
+// 節日主題：關鍵字、網址、雪地、無縫循環、不換掉原本的佈局
+{
+  assert.deepStrictEqual(parsePrompt('聖誕夜').matched, ['夜晚', '聖誕節']);
+  assert.strictEqual(parsePrompt('聖誕夜').patch.palette, 'night', '時段配色優先');
+  assert.strictEqual(parsePrompt('聖誕節').patch.theme, 'xmas');
+  assert.deepStrictEqual(parsePrompt('雪梨的池塘').matched, [], '雪梨不是雪');
+  assert.strictEqual(decodeConfig('theme=xmas').theme, 'xmas');
+  assert.strictEqual(decodeConfig('theme=toString').theme, '');
+  const xmas = { ...DEFAULTS, theme: 'xmas', horizon: 0 }, plain = buildScene({ ...xmas, theme: '' }, 320, 180), S = buildScene(xmas, 320, 180);
+  assert(S.snow.length > 100 && S.lights.length > 20, 'snow and lights');
+  assert.deepStrictEqual(S.objs.map(o => [o.x1, o.y1]), plain.objs.map(o => [o.x1, o.y1]), 'theme keeps the layout');
+  assert(S.C.grass[0] > 200, 'snowy ground');
+  for (const t of [0.4, 2.2]) assert.strictEqual(diff(frame(xmas, t).out, frame(xmas, t + LOOP).out), 0, `seamless snow loop at ${t}`);
+}
 console.log('ok');

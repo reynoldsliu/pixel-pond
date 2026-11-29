@@ -6,5 +6,5 @@ import { resolve } from 'node:path';
 const out = resolve(process.argv[2] || 'dist');
 rmSync(out, { recursive: true, force: true });
 mkdirSync(resolve(out, 'assets'), { recursive: true });
-for (const f of ['index.html', 'style.css', 'src', 'assets/manifest.json']) cpSync(f, resolve(out, f), { recursive: true });
+for (const f of ['index.html', 'style.css', 'src', 'assets/manifest.json', 'og.png']) cpSync(f, resolve(out, f), { recursive: true });
 console.log('packed →', out);

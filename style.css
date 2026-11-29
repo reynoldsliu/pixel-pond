@@ -101,3 +101,7 @@ h1 .lang { float: right; font-size: 12px; padding: 2px 8px; }
   #tourBtn { min-height: 0; }
   #tourTip { left: 8px !important; right: 8px; width: auto; top: auto !important; bottom: max(8px, env(safe-area-inset-bottom)); }
 }
+
+button.wide { width: 100%; }
+button.chip { font-size: 12px; padding: 3px 10px; border-radius: 99px; min-height: 0; }
+button.chip[hidden] { display: none; }

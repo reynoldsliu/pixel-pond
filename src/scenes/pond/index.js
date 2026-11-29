@@ -11,23 +11,25 @@ import { buildObjects, paintObjects } from './objects.js';
 import { buildWaterTones, buildWaterDetails, toneBankReflection, toneTreeReflection, toneShore, toneSurfaceLife, paintWaterline, paintLeaves, toneSwell, toneSurf, paintSwash } from './water.js';
 import { buildLife, toneLife, paintLife } from './life.js';
 import { buildBirds, toneBirds, paintBirds } from './birds.js';
+import { snowColors, buildHoliday, paintLights, paintSnow } from './holiday.js';
 
 // art（選填）：{ items: [{ category, role, name, sprite }], ground: { w, h, px } }
 export function buildScene(cfg, W, H, art) {
-  const S = buildLayout(cfg, W, H);
+  const S = buildLayout(snowColors(cfg), W, H); // 雪地主題：不管配色從哪來（關鍵字、地點的即時天色），地面都換成雪
   Object.assign(S, buildTerrain(S, art));
   Object.assign(S, buildWaterTones(S));
   Object.assign(S, buildObjects(S, art));
   Object.assign(S, buildWaterDetails(S));
   Object.assign(S, buildLife(S));
   Object.assign(S, buildBirds(S));
+  Object.assign(S, buildHoliday(S));
   S.type = 'pond';
   S.period = S.hz ? SKY_LOOP : LOOP; // 一個完整循環的秒數：有天空時要等雲飄回原位
   return S;
 }
 
 const TONE_PASSES = [toneBankReflection, toneTreeReflection, toneSwell, toneShore, toneSurf, toneSurfaceLife, toneLife, toneBirds];
-const PAINT_PASSES = [paintClouds, paintWaterline, paintSwash, paintLife, paintObjects, paintBirds, paintLeaves];
+const PAINT_PASSES = [paintClouds, paintWaterline, paintSwash, paintLife, paintObjects, paintLights, paintBirds, paintLeaves, paintSnow];
 
 // 每幀只依時間決定：同一個 t 永遠同一張圖
 export function renderPond(S, out, time) {

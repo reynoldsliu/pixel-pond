@@ -12,7 +12,7 @@ const STEP_UI = [
   '漣漪、偶爾一閃的亮點、落葉、荷葉浮動',
 ];
 const PROP_UI = [['p', '小徑'], ['r', '遺跡'], ['f', '火堆'], ['t', '遺落工具']];
-const PALETTE_NAMES = { forest: '森林（範例）', day: '白天', sunset: '黃昏', night: '夜晚', autumn: '秋天', sakura: '櫻花' };
+const PALETTE_NAMES = { forest: '森林（範例）', day: '白天', sunset: '黃昏', night: '夜晚', autumn: '秋天', sakura: '櫻花', winter: '冬天（雪地）' };
 const COLOR_UI = [['sky', '天空'], ['shallow', '淺水'], ['deep', '深水'], ['grass', '草地'], ['foliage', '樹葉']];
 // key, 標籤, step, 面板分組（min/max 來自 RANGES）
 const SLIDERS = [
@@ -34,7 +34,7 @@ const SLIDERS = [
   ['width', '解析度（像素寬，越小越粗）', 16, 'out'],
   ['fps', 'FPS 上限（桌布建議 12–24 省電）', 1, 'out'],
 ];
-const HINT = '沒認出關鍵字，試試：黃昏、夜晚、秋天、櫻花、下雨、起風、平靜、森林、荷葉、大／小、波光、深水、花、荒涼、遺跡、火堆、工具';
+const HINT = '沒認出關鍵字，試試：黃昏、夜晚、秋天、櫻花、下雪、聖誕節、下雨、起風、平靜、森林、荷葉、大／小、波光、深水、花、荒涼、遺跡、火堆、工具';
 
 export function mountControls(app) {
   const add = (el, html) => el.insertAdjacentHTML('beforeend', html);
@@ -71,6 +71,10 @@ export function mountControls(app) {
     showUnderstood();
     app.apply();
   };
+  // 12 月 1–26 日：描述框下方出現「試試聖誕模式」
+  const now = new Date(), xmas = $('xmasTry');
+  xmas.hidden = !(now.getMonth() === 11 && now.getDate() <= 26);
+  xmas.onclick = () => { $('prompt').value = t('聖誕節的夜晚，下著雪'); $('applyPrompt').click(); };
   $('prompt').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) $('applyPrompt').click(); });
   $('compare').onclick = () => { app.cfg.steps = app.cfg.steps ? '' : '123456'; app.apply(); };
   $('dice').onclick = () => { app.cfg.seed = Math.floor(Math.random() * 1e5); app.apply(); };

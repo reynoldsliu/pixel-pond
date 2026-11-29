@@ -4,12 +4,14 @@ import { PALETTES } from './config.js';
 // ponytail: 關鍵字規則，不接 LLM。上線後想接 API，只要換掉 parsePrompt（回傳同樣的 {patch, matched}）。
 // 時段規則放前面（整組配色），季節規則放後面（只覆蓋樹與草），所以「秋天黃昏」= 黃昏天空 + 秋葉。
 // props（p 小徑 / r 遺跡 / f 火堆 / t 工具）會累加：「遺跡旁的火堆」= 'rf'。
+// 整組配色先到先用：「聖誕夜」= 夜晚配色 + 聖誕燈飾與雪（時段規則排在前面所以優先）。
+// 第 4 欄 true = 節日詞：比對前先從句子裡拿掉，避免「聖誕」的字又觸發別的規則（例如 christmas day 的 day）。
 export const PROMPT_RULES = [
   ['黃昏', /sunset|dusk|黃昏|黄昏|夕陽|夕阳|傍晚/i, { palette: 'sunset' }],
   ['夜晚', /night|moon|夜|月/i, { palette: 'night', sparkles: 1.2 }],
   ['白天', /day|morning|白天|早晨|清晨|晴/i, { palette: 'day' }],
   ['森林', /forest|wood|森林|樹林|树林/i, { palette: 'forest', trees: 20 }],
-  ['秋天', /autumn|fall|秋|楓|枫/i, { foliage: '#c0602a', leaf: '#e8a03a', grass: '#8f9a48', leaves: 14 }],
+  ['秋天', /autumn|\bfall\b|秋|楓|枫/i, { foliage: '#c0602a', leaf: '#e8a03a', grass: '#8f9a48', leaves: 14 }],
   ['櫻花', /sakura|cherry|spring|櫻|樱|春/i, { foliage: '#e594b2', leaf: '#f7c6d8', leaves: 12 }],
   ['下雨', /rain|storm|雨/i, { ripples: 2, sparkles: 0.1 }],
   ['起風', /wind|breez|風|风/i, { wobble: 2, wind: 2.5, leaves: 18, speed: 1.4 }],
@@ -28,14 +30,18 @@ export const PROMPT_RULES = [
   ['遺跡', /ruin|temple|遺跡|遗迹|廢墟|废墟|古蹟/i, { props: 'r' }],
   ['火堆', /campfire|bonfire|fire|火堆|營火|营火|篝火/i, { props: 'f' }],
   ['遺落工具', /tool|shovel|axe|bucket|工具|鏟|铲|斧|桶/i, { props: 't' }],
+  ['下雪', /snow|winter|雪(?!梨)|冬/i, { palette: 'winter', theme: 'snow', leaves: 0, sparkles: 0.3 }],
+  ['聖誕節', /christmas|x-?mas|聖誕|圣诞|耶誕/i, { palette: 'winter', theme: 'xmas', props: 'f', leaves: 0, trees: 18 }, true],
 ];
 
 export function parsePrompt(text) {
   const patch = {}, matched = [];
-  for (const [label, re, p] of PROMPT_RULES) {
-    if (!re.test(text)) continue;
+  const rest = PROMPT_RULES.filter(r => r[3]).reduce((s, [, re]) => s.replace(new RegExp(re.source, 'gi'), ' '), text);
+  for (const [label, re, { palette, ...p }, own] of PROMPT_RULES) {
+    if (!re.test(own ? text : rest)) continue;
     const props = (patch.props || '') + (p.props || '');
-    Object.assign(patch, p.palette ? PALETTES[p.palette] : {}, p);
+    if (palette && !patch.palette) Object.assign(patch, PALETTES[palette], { palette });
+    Object.assign(patch, p);
     if (props) patch.props = props;
     matched.push(label);
   }

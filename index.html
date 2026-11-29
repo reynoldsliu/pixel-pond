@@ -5,6 +5,15 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#14161c">
   <title>Pixel Pond 動態桌布</title>
+  <meta name="description" content="用一句話、滑桿或一張風景照，做出會動的像素池塘桌布；物種與天色照真實地點來。">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Pixel Pond 像素池塘 · 動態桌布">
+  <meta property="og:description" content="用一句話、滑桿或一張風景照，做出會動的像素池塘桌布；物種與天色照真實地點來。">
+  <meta property="og:url" content="https://reynoldsliu.github.io/pixel-pond/">
+  <meta property="og:image" content="https://reynoldsliu.github.io/pixel-pond/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -25,12 +34,16 @@
         <button id="applyPrompt" class="primary">套用描述</button>
         <button id="dice" title="同樣設定、換一個隨機場景">🎲 換一個場景</button>
       </div>
+      <button id="xmasTry" class="chip" hidden>🎄 試試聖誕模式</button>
       <p id="understood" class="hint"></p>
     </section>
 
     <details open>
       <summary>場景</summary>
       <label>配色 <select id="palette" aria-label="配色預設"></select></label>
+      <label>節日主題 <select id="theme" data-key="theme">
+        <option value="">無</option><option value="snow">❄️ 下雪</option><option value="xmas">🎄 聖誕節（雪＋燈飾）</option>
+      </select></label>
       <div id="colors"></div>
       <div data-sliders="scene"></div>
       <h3>地標</h3>
@@ -123,6 +136,7 @@
     <details open>
       <summary>輸出與桌布</summary>
       <div data-sliders="out"></div>
+      <button id="share" class="primary wide">📤 分享給朋友</button>
       <h3>設成 Mac 動態桌布</h3>
       <input id="wpUrl" readonly aria-label="桌布網址">
       <div class="row">
