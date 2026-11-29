@@ -35,7 +35,8 @@ export function mountTour() {
   const tip = Object.assign(document.createElement('div'), { id: 'tourTip' });
   tip.setAttribute('role', 'dialog');
   box.hidden = tip.hidden = true;
-  document.body.append(btn, box, tip);
+  $('corner').prepend(btn);
+  document.body.append(box, tip);
   try { if (!localStorage.getItem(SEEN)) btn.classList.add('new'); } catch { /* 無痕模式 */ }
 
   let i = -1, raf = 0;

@@ -48,6 +48,9 @@ GitHub Pages / Netlify / Vercel / Cloudflare Pages 任一處即可。部署後�
 這個 repo 本身就是部署內容：開啟 GitHub Pages（Settings → Pages → `main` / root）後，
 網址是 <https://reynoldsliu.github.io/pixel-pond/>，推上去就等於更新線上版，沒有打包步驟。
 
+左下角顯示的版號來自 `src/version.js`，由 commit hook 自動更新（package.json 的 major.minor + commit 數）。
+每個 clone 執行一次 `git config core.hooksPath .githooks` 啟用。
+
 要放到其他靜態主機時，`npm run pack -- <資料夾>` 只複製執行需要的檔案（不含測試、文件、工具）。
 
 ## 場景元素

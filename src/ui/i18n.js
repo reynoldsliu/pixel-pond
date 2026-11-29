@@ -281,7 +281,7 @@ const EN = {
   '用瀏覽器開啟': 'Open in browser', '請點右上角選單 →「在瀏覽器中開啟」': 'Tap the menu at the top right → “Open in browser”',
   '請長按網址複製': 'Long-press the URL to copy', '💾 儲存影片': '💾 Save video',
   // ---------- 新手導覽 ----------
-  '✨ 新手導覽': '✨ Quick tour', '略過': 'Skip', '上一步': 'Back', '下一步': 'Next', '完成': 'Done',
+  '✨ 新手導覽': '✨ Quick tour', '作者首頁': 'Author’s site', '略過': 'Skip', '上一步': 'Back', '下一步': 'Next', '完成': 'Done',
   '歡迎來到像素池塘': 'Welcome to Pixel Pond',
   '這是一張會動的像素桌布：水會晃、魚會游、鳥會飛。接下來 8 步帶你玩一圈。': 'This is a living pixel wallpaper: the water shimmers, fish swim, birds fly. The next 8 steps show you around.',
   '用一句話描述': 'Describe it in one sentence',

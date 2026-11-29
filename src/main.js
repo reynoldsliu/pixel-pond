@@ -11,8 +11,9 @@ import { mountPixelate } from './ui/panels/pixelate.js';
 import { mountExport } from './ui/panels/export.js';
 import { mountRegion } from './ui/panels/region.js';
 import { deriveConfig, fetchWeather } from './ui/realworld.js';
-import { lang, setLang, translateDom } from './ui/i18n.js';
+import { lang, setLang, t, translateDom } from './ui/i18n.js';
 import { mountTour } from './ui/tour.js';
+import { VERSION, DATE } from './version.js';
 
 // 事件：config（設定變了）、scene（場景重建了）、photo（照片換了）
 class App extends EventTarget {
@@ -71,7 +72,8 @@ addEventListener('hashchange', () => location.reload()); // 手動改網址時�
 if (app.wallpaper) addEventListener('resize', () => app.rebuild());
 else {
   translateDom();
-  const langBtn = () => { $('lang').textContent = lang === 'en' ? '中文' : 'English'; };
+  const langBtn = () => { $('lang').textContent = lang === 'en' ? '中文' : 'English'; $('ver').textContent = `v${VERSION} · ${t('作者首頁')} ↗`; };
+  $('ver').title += ` · ${DATE}`;
   langBtn();
   $('lang').onclick = () => setLang(lang === 'en' ? 'zh' : 'en');
   addEventListener('langchange', () => { langBtn(); app.refreshText(); });
