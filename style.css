@@ -65,7 +65,8 @@ ul.species .why { display: block; color: var(--muted); }
 h1 .lang { float: right; font-size: 12px; padding: 2px 8px; }
 
 /* 新手導覽 */
-#corner { position: fixed; left: 16px; bottom: 16px; z-index: 20; display: flex; gap: 10px; align-items: center; font-size: 11px; }
+/* 新手導覽、版本與作者首頁：放在面板最上方、語言切換的下面，不蓋到畫面 */
+#corner { clear: both; display: flex; justify-content: flex-end; gap: 10px; align-items: center; margin: 0 0 8px; font-size: 11px; }
 #ver { color: var(--muted); text-decoration: none; opacity: .75; }
 #ver:hover { color: var(--accent); opacity: 1; }
 #tourBtn { margin: 0; font-size: 12px; padding: 4px 10px; border-radius: 99px; opacity: .75; }
@@ -96,9 +97,7 @@ h1 .lang { float: right; font-size: 12px; padding: 2px 8px; }
   label:has(> input[type=checkbox]) { padding: 4px 0; }
   input[type=checkbox] { width: 18px; height: 18px; vertical-align: -4px; }
   summary { padding: 12px 0; }
-  /* 手機：貼在畫面（黏在上方的 main）左上角，不蓋到下面的控制項與照片列 */
-  #corner { position: absolute; left: 14px; top: calc(max(8px, env(safe-area-inset-top)) + 6px); bottom: auto; padding: 2px 8px 2px 2px; border-radius: 99px; background: rgba(20, 22, 28, .75); }
-  #tourBtn { min-height: 0; }
+  #tourBtn { min-height: 32px; }
   #tourTip { left: 8px !important; right: 8px; width: auto; top: auto !important; bottom: max(8px, env(safe-area-inset-bottom)); }
 }
 
