@@ -36,6 +36,7 @@ export const PROMPT_RULES = [
   ['烤肉組', /bbq|barbecue|grill|烤肉|燒烤|烧烤/i, { props: 'b' }],
   ['下雪', /snow|winter|雪(?!梨)|冬/i, { palette: 'winter', theme: 'snow', leaves: 0, sparkles: 0.3 }],
   ['聖誕節', /christmas|x-?mas|聖誕|圣诞|耶誕/i, { palette: 'winter', theme: 'xmas', props: 'f', leaves: 0, trees: 18 }, true],
+  ['萬聖節', /halloween|萬聖|万圣|南瓜燈|南瓜灯|jack.?o.?lantern/i, { palette: 'night', theme: 'halloween' }, true],
 ];
 
 export function parsePrompt(text) {

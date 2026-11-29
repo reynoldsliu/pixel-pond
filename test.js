@@ -1,6 +1,6 @@
 // node test.js — 檢查關鍵字解析、素材命名、渲染器（不需瀏覽器）
 import assert from 'node:assert';
-import { DEFAULTS, PALETTES, LOOP, SKY_LOOP, PHOTO_SKY_LOOP, parsePrompt, parseAssetName, trimSprite, pixelate, segment, buildPhotoScene, buildScene, renderFrame, RANGES, sanitize, encodeConfig, decodeConfig, ecology } from './src/index.js';
+import { DEFAULTS, PALETTES, TONES, LOOP, SKY_LOOP, PHOTO_SKY_LOOP, parsePrompt, parseAssetName, trimSprite, pixelate, segment, buildPhotoScene, buildScene, renderFrame, RANGES, sanitize, encodeConfig, decodeConfig, ecology } from './src/index.js';
 import { hash } from './src/core/color.js';
 import { createHash } from 'node:crypto';
 
@@ -409,3 +409,37 @@ console.log('camping ok');
   assert(pond > 0, 'cormorants still live on ponds');
 }
 console.log('cormorant ok');
+
+// 🎃 萬聖節：南瓜燈在地上、晚上燭光會閃、蝙蝠、鬼魂、滿月；循環接得起來；關掉不影響原本的畫
+{
+  const c = { ...DEFAULTS, ...PALETTES.night, palette: 'night', theme: 'halloween', seed: 3 }, S = frame(c, 0).S;
+  const pumpkins = S.objs.filter(o => o.item === 'pumpkin');
+  assert(pumpkins.length >= 2, `pumpkins (${pumpkins.length})`);
+  for (const o of pumpkins) assert(!S.water[o.base * S.W + Math.round(o.cx)] && S.kind[o.base * S.W + Math.round(o.cx)], 'pumpkin on ground');
+  assert(pumpkins.some(o => o.frames), 'lit jack-o-lantern flickers at night');
+  assert(S.bats.length >= 4 && S.moon, 'bats and a moon');
+  for (const t of [0.4, 2.9]) assert.strictEqual(diff(frame(c, t).out, frame(c, t + SKY_LOOP).out), 0, `seamless halloween at ${t}`);
+  assert(diff(frame(c, 1).out, frame(c, 1.3).out) > 0, 'halloween moves');
+  assert(!frame({ ...c, habitat: 'ocean' }, 0).S.objs.some(o => o.item === 'pumpkin'), 'no pumpkins at sea');
+  assert.strictEqual(frame({ ...c, theme: '' }, 0).S.bats.length, 0, 'no bats without the theme');
+  assert.deepStrictEqual(parsePrompt('萬聖節的晚上').patch.theme, 'halloween');
+  assert.strictEqual(decodeConfig('theme=halloween').theme, 'halloween');
+}
+console.log('halloween ok');
+
+// 色系：原色不動；其他色系會改顏色但不改構圖；retro 只用四色；網址驗證
+{
+  const { applyTone } = await import('./src/scenes/tone.js');
+  const base = frame(DEFAULTS, 1).out;
+  for (const tone of Object.keys(TONES).filter(Boolean)) {
+    const o = frame({ ...DEFAULTS, tone }, 1).out;
+    assert(diff(o, base) > 0, `${tone} changes colors`);
+  }
+  const r = frame({ ...DEFAULTS, tone: 'retro' }, 1).out, cols = new Set();
+  for (let p = 0; p < r.length; p += 4) cols.add(r[p] + ',' + r[p + 1] + ',' + r[p + 2]);
+  assert.strictEqual(cols.size, 4, 'retro uses 4 colors');
+  const px = new Uint8ClampedArray([10, 20, 30, 255]); applyTone(px, ''); assert.deepStrictEqual([...px], [10, 20, 30, 255]);
+  assert.strictEqual(decodeConfig('tone=evil').tone, '');
+  assert.strictEqual(decodeConfig('tone=film').tone, 'film');
+}
+console.log('tone ok');

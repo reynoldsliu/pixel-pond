@@ -2,7 +2,7 @@
 // 每隻沿一個扁橢圓游，5 秒一圈，影片頭尾接得起來：
 //   海豚：水下剪影 → 浮上水面露出背鰭 → 躍出水面（出水、入水濺起水花）
 //   鯊魚：水下剪影；有一段時間背鰭和尾鰭尖劃開水面、身後拖一道白色水痕
-//   鯨魚：游得慢；浮上來露出背脊、噴出水柱 → 背脊往前滾 → 尾鰭翹出水面再沉下去
+//   鯨魚：游得慢；浮上來露出背脊、噴出水柱 → 背脊往前滾 → 尾鰭慢慢舉出水面（水從尾鰭邊緣滴下）→ 用力拍下 → 大水花、一圈白色浪花散開
 //   低機率事件（cfg.rare %）：一隻海豚停在原地頂球 —— 球一直在海面上方：沒頂的時候浮在水面，頂起來時照拋物線落下
 // 用自己的亂數，不換掉整張畫。
 import { LOOP } from '../../core/config.js';
@@ -15,6 +15,8 @@ const DOLPHIN = ['......dd......', '.....ddd......', 't..ddddddddd..', 'ttdddddd
 const DOLPHIN_C = { d: [86, 98, 112], l: [190, 198, 206], b: [70, 80, 92], t: [76, 88, 100] };
 const BALL = [[230, 60, 60], [250, 250, 245], [70, 130, 230], [250, 210, 60]];
 const WHALE = [64, 72, 84], SHARK = [70, 78, 88], SPRAY = [236, 246, 250];
+// 鯨魚尾鰭的節奏（u）：舉起 → 停在空中滴水 → 拍下 → 水花
+const FLUKE = { rise: 0.62, top: 0.72, fall: 0.8, slap: 0.84 };
 
 export function buildMarine(S) {
   const { cfg, W, hz, GH, s, wIdx, depth, water, distW, sea, habitat } = S;
@@ -77,8 +79,12 @@ export function toneMarine(S, { t, idx, put }) {
       for (let d = -w; d <= w; d++) darken(x - face * k + (L >> 1) * face, y + d);
     }
     for (const d of [-1, 1]) darken(x - face * (L >> 1) - face, y + d * (th + 1));
-    const surf = m.kind === 'shark' ? u >= 0.25 && u < 0.75 : m.kind === 'whale' ? u >= 0.3 && u < 0.8 : !m.ball && u >= 0.55 && u < 0.7;
+    const surf = m.kind === 'shark' ? u >= 0.25 && u < 0.75 : m.kind === 'whale' ? u >= 0.3 && u < 0.6 : !m.ball && u >= 0.55 && u < 0.7;
     if (surf) for (let k = 2; k < L; k += 2) put(x - face * (k + (L >> 2)), y - 1 + (k % 4 ? 1 : 0), 9);
+    if (m.kind === 'whale' && u >= FLUKE.slap) { // 尾鰭拍下之後：一圈白色浪花往外散開
+      const v = (u - FLUKE.slap) / (1 - FLUKE.slap), r = 2 + v * 12 * m.z, tx = x - face * ((L >> 1) - 2);
+      for (let a = 0; a < 28; a++) if ((a + Math.floor(v * 6)) % 3) put(Math.round(tx + Math.cos(a / 28 * TAU) * r), Math.round(y + Math.sin(a / 28 * TAU) * r * 0.3), 9);
+    }
   }
 }
 
@@ -87,8 +93,9 @@ export { ballPose, uOf };
 export function paintMarine(S, out, { t, pset }) {
   const k = envK(S.C);
   const block = (x, y, z, c) => { for (let a = 0; a < z; a++) for (let b = 0; b < z; b++) pset(x + a, y + b, c); };
-  const splash = (x, y, v, z) => { // v：0 → 1 水花散開落下（不低於水面）
-    for (let j = -3; j <= 3; j++) pset(x + j * z * (1 + v), y - Math.round((1 - (2 * v - 1) ** 2) * 4 * z * (1 - Math.abs(j) / 4)), SPRAY);
+  const splash = (x, y, v, z, size = 1) => { // v：0 → 1 水花散開落下（不低於水面）；size：大小倍數
+    const n = 3 * size;
+    for (let j = -n; j <= n; j++) pset(x + j * z * (1 + v), y - Math.round((1 - (2 * v - 1) ** 2) * 4 * size * z * (1 - Math.abs(j) / (n + 1))), SPRAY);
   };
   for (const m of S.marine) {
     const { u, x, y, face } = at(m, t), z = m.z;
@@ -113,21 +120,32 @@ export function paintMarine(S, out, { t, pset }) {
     }
     if (m.kind === 'whale') {
       const L = m.len;
-      if (u >= 0.3 && u < 0.65) { // 背脊：從頭往尾慢慢滾出水面（露出的那段往後移）
-        const v = (u - 0.3) / 0.35, from = Math.round(L * (0.1 + v * 0.5)), span = Math.round(L * 0.35);
+      if (u >= 0.3 && u < 0.6) { // 背脊：從頭往尾慢慢滾出水面（露出的那段往後移）
+        const v = (u - 0.3) / 0.3, from = Math.round(L * (0.1 + v * 0.5)), span = Math.round(L * 0.35);
         for (let c = 0; c < span; c++) {
           const px = x + face * ((L >> 1) - from - c), h = Math.round(Math.sin(Math.PI * c / span) * 2 * z);
           for (let r = 0; r <= h; r++) pset(px, y - r, shade(r === h ? mix3(WHALE, 1.25) : WHALE, k));
         }
-        if (u < 0.45) { // 噴氣：水柱往上、散成兩朵
-          const w = (u - 0.3) / 0.15, hx = x + face * ((L >> 1) - Math.round(L * 0.15)), top = Math.round(w * 9 * z);
+        if (u < 0.42) { // 噴氣：水柱往上、散成兩朵
+          const w = (u - 0.3) / 0.12, hx = x + face * ((L >> 1) - Math.round(L * 0.15)), top = Math.round(w * 9 * z);
           for (let r = 0; r < top; r++) pset(hx + (r > top * 0.6 ? (r % 2 ? 1 : -1) * Math.round((r - top * 0.6) / 2) : 0), y - 1 - r, SPRAY);
         }
-      } else if (u >= 0.65 && u < 0.8) { // 尾鰭翹出水面再沉下去
-        const v = (u - 0.65) / 0.15, h = Math.round(Math.sin(Math.PI * v) * 6 * z), tx = x - face * ((L >> 1) - 2);
-        for (let r = 0; r < h; r++) pset(tx, y - r, shade(WHALE, k));
-        for (let c = -3 * z; c <= 3 * z; c++) pset(tx + c, y - h + Math.round(Math.abs(c) / (2 * z)), shade(WHALE, k));
-        if (v > 0.8) splash(tx, y, (v - 0.8) * 5, z);
+      } else if (u >= FLUKE.rise && u < FLUKE.slap) { // 尾鰭：慢慢舉起 → 停在空中 → 很快拍下
+        const ease = v => v * v * (3 - 2 * v);
+        const lift = u < FLUKE.top ? ease((u - FLUKE.rise) / (FLUKE.top - FLUKE.rise)) : u < FLUKE.fall ? 1 : 1 - ((u - FLUKE.fall) / (FLUKE.slap - FLUKE.fall)) ** 2;
+        const h = Math.round(lift * 9 * z), tx = x - face * ((L >> 1) - 2), top = y - h, span = 7 * z;
+        for (let r = 0; r < h; r++) { const w = Math.max(1, Math.round(z * (1.8 - 0.9 * r / Math.max(1, h)))); for (let c = -w; c <= w; c++) pset(tx + c, y - r, shade(c * face > 0 ? mix3(WHALE, 1.25) : WHALE, k)); } // 尾柄：粗、往上變細，受光面亮
+        for (let c = -span; c <= span; c++) { // 兩片尾葉：尖端往上翹、中間有缺刻；底面（朝觀眾）比較淺
+          const a = Math.abs(c) / span, ly = top - Math.round(a * a * 2.5 * z) + (c === 0 ? 1 : 0);
+          for (let d = 0; d <= Math.max(1, Math.round(z * (2.6 - 1.9 * a))); d++) if (ly + d < y) pset(tx + c, ly + d, shade(d ? mix3(WHALE, 1.7) : WHALE, k));
+        }
+        if (h > 2 * z) for (const tip of [-span, span]) for (let j = 0; j < 2; j++) { // 水從尾葉尖端滴下
+          const f = (u * 23 + j * 0.5 + (tip > 0 ? 0.25 : 0)) % 1, ty = top - Math.round(2.5 * z) + 1;
+          pset(tx + tip, Math.round(ty + f * (y - ty)), SPRAY);
+        }
+        if (u < FLUKE.rise + 0.03) splash(tx, y, (u - FLUKE.rise) / 0.03, z); // 出水
+      } else if (u >= FLUKE.slap && u < FLUKE.slap + 0.1) { // 拍下：大水花
+        splash(x - face * ((L >> 1) - 2), y, (u - FLUKE.slap) / 0.1, z, 2);
       }
       continue;
     }

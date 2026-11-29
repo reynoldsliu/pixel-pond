@@ -1,5 +1,5 @@
-// 場景與水面控制項：步驟、地標、配色、顏色、滑桿、一句話描述、換場景、重設
-import { PALETTES, PROPS, DEFAULTS, RANGES, parsePrompt } from '../../index.js';
+// 場景與水面控制項：步驟、地標、場景主題（配色）、色系、顏色、滑桿、一句話描述、換場景、重設
+import { PALETTES, THEMES, TONES, PROPS, DEFAULTS, RANGES, parsePrompt } from '../../index.js';
 import { $ } from '../dom.js';
 import { t } from '../i18n.js';
 
@@ -41,6 +41,10 @@ export function mountControls(app) {
   PROPS.forEach(({ key, label, vip }) => add($('props'), vip ? `<label data-vip="${key}" hidden><input type="checkbox" data-prop="${key}"> <span></span></label>`
     : `<label><input type="checkbox" data-prop="${key}"> ${t(label)}</label>`));
   for (const name in PALETTES) $('palette').add(new Option(t(PALETTE_NAMES[name] || name), name));
+  const toneNames = () => { for (const o of $('tone').options) o.text = t(TONES[o.value].label); };
+  for (const key in TONES) $('tone').add(new Option('', key));
+  toneNames();
+  addEventListener('langchange', toneNames);
   COLOR_UI.forEach(([k, label]) => add($('colors'), `<label>${t(label)}<input type="color" data-key="${k}"></label>`));
   SLIDERS.forEach(([k, label, step, group]) => add(document.querySelector(`[data-sliders="${group}"]`),
     `<label>${t(label)} <output data-out="${k}"></output><input type="range" data-key="${k}" min="${RANGES[k][0]}" max="${RANGES[k][1]}" step="${step}"></label>`));
@@ -52,7 +56,8 @@ export function mountControls(app) {
     else if (el.dataset.prop) cfg.props = [...document.querySelectorAll('[data-prop]:checked')].map(c => c.dataset.prop).join('');
     else if (el.dataset.key) {
       cfg[el.dataset.key] = el.type === 'range' ? +el.value : el.value;
-      if (el.id === 'theme' && el.value === 'fireworks') Object.assign(cfg, PALETTES.night, { palette: 'night' }); // 煙火配夜空才看得清楚
+      const pal = el.id === 'theme' && THEMES[el.value]?.palette; // 煙火、萬聖節配夜空才看得清楚
+      if (pal) Object.assign(cfg, PALETTES[pal], { palette: pal });
     }
     else if (el.id === 'palette') Object.assign(cfg, PALETTES[el.value], { palette: el.value });
     else if (el.id === 'seed') cfg.seed = +el.value;

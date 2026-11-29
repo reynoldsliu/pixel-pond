@@ -79,7 +79,7 @@ export function buildVip(S) {
   const want = [...VIP_PROPS].filter(L => String(cfg.props).includes(L) && sceneOk(ITEM[L], S)); // 不合場景（例如海洋、沙漠裡的蘑菇）就不放
   if (!want.length || !water) return {};
   const R = rng(cfg.seed * 13 + 5), k = envK(C), zoom = Math.max(1, Math.round(s));
-  const taken = objs.filter(o => o.role === 'feature' || o.role === 'xmas').map(o => [o.cx, o.base]);
+  const taken = objs.filter(o => o.role === 'feature' || o.role === 'xmas' || o.role === 'halloween').map(o => [o.cx, o.base]);
   const land = (x, y) => x >= 0 && x < W && y >= 0 && y < H && !water[y * W + x] && !path[y * W + x];
   const spot = (gap, fits = () => true, item) => {
     for (let n = 0; n < 600; n++) { // 先找池子近側與左右、離岸不遠的草地；大湖時近側沒地，就放寬到任何看得到的地面

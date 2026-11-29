@@ -9,8 +9,22 @@ export const PALETTES = {
   winter: { sky: '#d6e2ec', shallow: '#6f9fb0', deep: '#22405a', grass: '#e4ecf2', dirt: '#7d7a78', foliage: '#244a3a', trunk: '#4a3528', leaf: '#ffffff' },
 };
 // 節日／天氣主題：畫面特效（雪地、下雪、燈飾），配色另由關鍵字或地點決定。theme 存在網址裡，分享與桌布都會帶著。
-export const THEMES = { snow: { snow: 1, lights: 0 }, xmas: { snow: 1, lights: 1 }, fireworks: { fireworks: 1, vip: 1 } }; // fireworks：VIP 彩蛋（選單只對 VIP 出現，分享的網址大家都看得到）
+export const THEMES = { snow: { snow: 1, lights: 0 }, xmas: { snow: 1, lights: 1 }, fireworks: { fireworks: 1, vip: 1, palette: 'night' }, halloween: { halloween: 1, palette: 'night' } }; // palette：選這個主題時順便換的配色；fireworks：VIP 彩蛋（選單只對 VIP 出現，分享的網址大家都看得到）
 export const COLOR_KEYS = Object.keys(PALETTES.forest);
+// 色系（cfg.tone）：整張畫最後一道調色，跟場景主題（上面的配色）分開調。'' = 原色。
+//   sat 飽和度、temp 冷暖（+暖 −冷）、sh/hi + split 暗部／亮部染色、lift 提亮、con 對比；map：照亮度換成這幾個顏色
+export const TONES = {
+  '': { label: '原色' },
+  warm: { label: '☀️ 暖陽', sat: 1.05, temp: 12, sh: [90, 60, 70], hi: [255, 214, 160], split: 0.1 },
+  cool: { label: '❄️ 清冷', sat: 0.95, temp: -12, sh: [30, 50, 90], hi: [210, 232, 255], split: 0.12 },
+  pastel: { label: '🍬 粉彩', sat: 0.75, lift: 0.18, con: 0.9 },
+  muted: { label: '🌫️ 低彩霧灰', sat: 0.55, lift: 0.04, con: 0.92 },
+  vivid: { label: '🌈 鮮明', sat: 1.3, con: 1.08 },
+  film: { label: '🎞️ 電影感（青橙）', sat: 1.05, sh: [20, 70, 90], hi: [255, 190, 120], split: 0.2, con: 1.05 },
+  dusk: { label: '🌆 紫霞', sat: 0.9, sh: [60, 30, 100], hi: [255, 170, 190], split: 0.18 },
+  sepia: { label: '📜 復古相片', sat: 0, sh: [60, 40, 25], hi: [250, 225, 180], split: 0.55 },
+  retro: { label: '🎮 復古掌機（四色）', map: [[15, 56, 15], [48, 98, 48], [139, 172, 15], [155, 188, 15]] },
+};
 // 地標（cfg.props 裡的字母）：新增地標只要在這裡加一列（選單、網址、VIP 判斷都從這裡來），再到場景裡畫它。
 // 順序 = 網址裡的順序 = 選單順序；vip：只有 VIP 看得到（打開別人分享的網址時也顯示已開的）
 export const PROPS = [
@@ -28,6 +42,7 @@ export const DEFAULTS = Object.assign({
   // 生態：habitat 水域類型；birds 鳥的多寡；lat/lon/elev/kp/place 選定的地點與它的氣候（空白 = 預設的溫帶歐亞）；
   // month 0 = 跟著今天；live 1 = 依當地時間與天氣即時換色；exclude = GBIF 附近查無紀錄而排除的物種
   habitat: 'pond', birds: 1, theme: '', lat: '', lon: '', elev: '', kp: '', place: '', month: 0, live: 0, exclude: '',
+  tone: '', // 色系：最後一道調色（TONES），跟配色分開
   weather: '', // 手動天氣：'' = 跟著即時天氣（沒有就晴）、clear、cloudy、fog、rain
   kids: 1, rare: 10, // kids：翻跟斗的小人有幾個；rare：隱藏事件的機率 %，VIP 可調（各事件怎麼換算見各自的檔案）
   gold: 0, // VIP 彩蛋：金色錦鯉（VIP 登入時自動打開，寫進網址，桌布與分享也帶著）
@@ -64,6 +79,7 @@ export function sanitize(c) {
   if (!['pond', 'lake', 'coast', 'ocean'].includes(c.habitat)) c.habitat = DEFAULTS.habitat;
   if (!Object.hasOwn(THEMES, c.theme)) c.theme = '';
   if (!['', 'clear', 'cloudy', 'fog', 'rain'].includes(c.weather)) c.weather = '';
+  if (!Object.hasOwn(TONES, c.tone)) c.tone = '';
   // 地點：座標四捨五入到 0.1°（約 11 km），網址不會帶著精確位置
   const la = +c.lat, lo = +c.lon;
   if (c.lat === '' || c.lon === '' || !Number.isFinite(la) || !Number.isFinite(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180) Object.assign(c, { lat: '', lon: '', elev: '', kp: '', place: '' });
