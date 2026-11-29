@@ -23,7 +23,8 @@ const F = {
   tinyDown: ['.msb.', 'm...m'],
   gullStand: ['...sk.', '...ssb', 'ammms.', '..mss.', '...l..'],
   gullFloat: ['...sk.', '...ssb', 'ammmss'],
-  cormorant: ['...mkb', '...m..', '...m..', 'mmmmm.'],
+  // 鸕鷀浮在水上：S 形的脖子、淡色的喉頰（a）、細長的喙；身體壓得很低，尾巴貼著水面
+  cormorant: ['.....mm.', '....mkbb', '....ma..', '...mm...', 'm.mmmm..', '.mmssmm.'],
   pelican: ['....mm....', '....mkbbbb', '....m.bbb.', '.mmmmm....', 'mmmmmmm...'],
   shorebird: ['..mk.', '..mmb', 'mmms.', '.ss..', '.l...'],
   shoreRun: ['..mk.', '..mmb', 'mmms.', '.ss..', 'l..l.'],
