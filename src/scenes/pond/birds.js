@@ -13,6 +13,9 @@ const F = {
   crow: ['.....mm.', '....mmkb', 'mmmmmmm.', '.mmmmm..', '..mmm...', '...l....'],
   crowPeck: ['........', '........', 'mmmmmm..', '.mmmmmmk', '..mmm..b', '...l....'],
   heron: ['...ak...', '...mmbbb', '...s....', '...s....', '..ss....', '.mmmm...', 'mmmmmm..', '.mmmmm..', '..l.l...', '..l.l...', '..l.l...'],
+  heronHunch: ['........', '........', '...ak...', '...mmbbb', '..ss....', '.mmmm...', 'mmmmmm..', '.mmmmm..', '..l.l...', '..l.l...', '..l.l...'], // 縮頸、蓄勢
+  heronGulp: ['....b...', '...ab...', '...mk...', '...s....', '..ss....', '.mmmm...', 'mmmmmm..', '.mmmmm..', '..l.l...', '..l.l...', '..l.l...'], // 仰頭吞下
+  heronStep: ['...ak...', '...mmbbb', '...s....', '...s....', '..ss....', '.mmmm...', 'mmmmmm..', '.mmmmm..', '..l..l..', '.l...l..', '.l....l.'], // 抬腳跨一步
   heronStrike: ['........', '........', '........', '.....mk.', '....s..bb', '.mmms....', 'mmmmmm...', '.mmmmm...', '..l.l....', '..l.l....', '..l.l....'],
   kingfisher: ['..mm...', '.mmkbb.', '.ss....', '.ss....', '..l....'],
   kingDive: ['.m.', 'mm.', 'mm.', '.b.'],
@@ -122,13 +125,23 @@ function poseAt(S, b, t, time) {
       frame = walk ? (f < 0.35 && Math.floor(f * 8) % 2 ? 'penguinStep' : 'penguin') : b.type === 'crow' ? (pecking ? 'crowPeck' : 'crow') : pecking ? 'peck' : 'perch';
       break;
     }
-    case 'wade': case 'strike': { // 慢慢走兩步，strike 會在一個窗口突然低頭啄
-      const [dx, dy] = along(b, Math.sin(TAU * u) * (b.act === 'wade' ? 3 * s : s)); // 在淺水裡沿方向慢慢走（啄魚那一下停住）
+    case 'wade': case 'strike': { // 蒼鷺：大部分時間一動不動地站著盯水面；慢慢跨幾步（一步一停）；strike 看到魚就縮頸、閃電般啄下去、仰頭吞
+      const steps = b.act === 'wade' ? [[0.1, 0.18], [0.3, 0.38], [0.6, 0.68], [0.8, 0.88]] : [[0.3, 0.38], [0.42, 0.5], [0.88, 0.94], [0.94, 1]];
+      const out = 2, stride = (b.act === 'wade' ? 1.6 : 1.2) * s;
+      let k = 0, f = 0;
+      for (const [a0, a1] of steps) { if (u >= a1) k++; else if (u >= a0) { f = (u - a0) / (a1 - a0); break; } }
+      const n = Math.min(k, out) - Math.max(0, k - out) + (k < out ? f : -f), back = k > out || (k === out && f > 0); // 先往前 out 步、再走回來（開始往回走才轉身）
+      const [dx, dy] = along(b, b.dir * n * stride);
       x = b.x + Math.round(dx); y = b.y + Math.round(dy);
-      face = faceAlong(b, Math.cos(TAU * u) >= 0 ? 1 : -1);
-      frame = b.act === 'strike' && inWin(u, 0.6, 0.7) ? 'heronStrike' : 'heron';
-      if (b.act === 'strike' && inWin(u, 0.65, 0.85)) ring = { x: x + face * 5, y, r: 1 + (u - 0.65) * 20 * s };
-      else if (Math.floor(u * 8) % 4 === 0) ring = { x, y, r: 2 * s };
+      face = faceAlong(b, back ? -b.dir : b.dir);
+      frame = f > 0 && f < 0.7 ? 'heronStep' : 'heron';
+      if (f > 0 && f < 0.3) ring = { x, y, r: 1 + f * 6 * s }; // 腳放進水裡
+      if (b.act === 'strike') {
+        if (inWin(u, 0.52, 0.62)) frame = 'heronHunch';
+        else if (inWin(u, 0.62, 0.66)) frame = 'heronStrike';
+        else if (inWin(u, 0.66, 0.76)) frame = 'heronGulp';
+        if (inWin(u, 0.62, 0.8)) ring = { x: x + face * 5, y, r: 1 + (u - 0.62) * 22 * s };
+      }
       break;
     }
     case 'perch': frame = 'kingfisher'; face = inWin(u, 0.4, 0.7) ? -b.dir : b.dir; break; // 停著東張西望

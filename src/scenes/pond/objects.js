@@ -204,8 +204,10 @@ export function castShadows({ W, H, N, water, kind, land }, objs) {
 // 風：越靠樹梢擺越多，整像素位移；倒影用同一個函式，樹動影子也跟著動
 export function swayDx(o, row, t, wind) {
   if (!o.sway || !wind) return 0;
-  const f = (o.h - 1 - row) / Math.max(1, o.h - 1);
-  return Math.round(o.sway * wind * f * f * (0.75 * Math.sin(phase(t, 1) + o.ph) + 0.25 * Math.sin(phase(t, 3) + o.ph * 2)));
+  // 真的風是一陣一陣吹過去的：陣風從左往右掃過整片草木（相位跟著 x 走，看得到一道波掃過），陣風來時彎得多、走了回彈；
+  // 葉梢再加一點自己的快速抖動。越靠樹梢擺越多
+  const f = (o.h - 1 - row) / Math.max(1, o.h - 1), x = o.cx * 0.035, gust = Math.max(0, Math.sin(phase(t, 1) - x)) ** 2;
+  return Math.round(o.sway * wind * f * f * (0.35 + 0.9 * gust - 0.25 * Math.sin(phase(t, 2) - x) + 0.2 * Math.sin(phase(t, 5) + o.ph * 2)));
 }
 
 // 依站立位置由後往前畫，花草樹木隨風擺動，火堆的火焰逐格跳動

@@ -170,7 +170,7 @@ assert.strictEqual(buildScene(DEFAULTS, 160, 90).period, SKY_LOOP);
     [{ ...DEFAULTS, horizon: 0, seed: 3, ...PALETTES.night, palette: 'night' }, 240],
     [{ ...DEFAULTS, steps: '135', seed: 99 }, 320],
   ];
-  const want = ['647a34a0ccb9',  'b4163e4ed70f',  'c0c84c321f4f',  '282001d7a892'];
+  const want = ['1933e9623b1e',  '3c49a7c6c504',  '347a857f0996',  '1c68603ff986'];
   const got = cases.map(([cfg, W]) => {
     const H = Math.round(W * 9 / 16), S = buildScene(cfg, W, H), o = new Uint8ClampedArray(W * H * 4), h = createHash('sha1');
     for (const t of [0, 0.37, 1.9, 3.3, 4.7, 17.2, 41]) { renderFrame(S, o, t); h.update(o); }
@@ -465,3 +465,35 @@ console.log('tone ok');
   assert(Math.abs(travel(1, [[0.62, 0.94]]) - 1) < 1e-9, 'travel ends at 1');
 }
 console.log('movement ok');
+
+// 座頭鯨：舉尾潛水與倒立拍尾兩種都會出現；畫面一個循環後完全接回去（有天空：等雲飄回原位）；拱背、舉尾時停在原地
+{
+  const { whalePose, SLAMS } = await import('./src/scenes/pond/whale.js');
+  const kinds = new Set();
+  for (let seed = 1; seed <= 60 && kinds.size < 2; seed++) {
+    const cfg = { ...DEFAULTS, habitat: 'ocean', seed }, m = frame(cfg, 0).S.marine.find(m => m.kind === 'whale');
+    if (!m || kinds.has(m.lobtail)) continue;
+    kinds.add(m.lobtail);
+    for (const t of [0.4, 1.7, 3.1, 4.4]) assert.strictEqual(diff(frame(cfg, t).out, frame(cfg, t + SKY_LOOP).out), 0, `seamless whale (seed ${seed}, t ${t})`);
+  }
+  assert.strictEqual(kinds.size, 2, 'fluke-up dives and lobtailing both happen');
+  const m = { len: 60, lobtail: false, id: 1 }, tail = u => whalePose(m, u, 0).pts.at(-1);
+  assert(tail(0.78).h > 0 && Math.abs(tail(0.78).b * 180 / Math.PI - 90) < 15, 'flukes stand nearly vertical above the water before the dive');
+  assert(tail(0.2).h < 0 && tail(0.95).h < 0, 'tail is under water before surfacing and after the dive');
+  const lob = { ...m, lobtail: true };
+  for (const u of SLAMS) assert(Math.abs(whalePose(lob, u, 0).pts.at(-1).h) < 0.11 * 60 * 1.5, 'lobtail slaps the flukes onto the surface');
+}
+console.log('whale ok');
+
+// 環境音：水聲、海浪、風、雨各自跟著場景
+{
+  const { soundscape, SURF } = await import('./src/audio/soundscape.js');
+  const pond = soundscape(buildScene(DEFAULTS, 160, 90)), sea = soundscape(buildScene({ ...DEFAULTS, habitat: 'ocean' }, 160, 90));
+  assert(pond.water > 0 && pond.waves === 0, 'ponds lap, no surf');
+  assert(sea.waves > 0 && sea.water === 0, 'the sea has surf');
+  assert(soundscape(buildScene({ ...DEFAULTS, weather: 'rain' }, 160, 90)).rain > 0 && pond.rain === 0, 'rain only when it rains');
+  assert(soundscape(buildScene({ ...DEFAULTS, wind: 3 }, 160, 90)).wind > soundscape(buildScene({ ...DEFAULTS, wind: 0 }, 160, 90)).wind, 'wind follows the slider');
+  assert.strictEqual(soundscape(buildScene({ ...DEFAULTS, speed: 2 }, 160, 90)).surf, SURF / 2, 'surf keeps time with the animation speed');
+  assert.deepStrictEqual(Object.values(soundscape(null)).slice(0, 4).map(v => v >= 0 && v <= 1), [true, true, true, true]);
+}
+console.log('sound ok');

@@ -136,6 +136,7 @@ const EN = {
   '存 PNG': 'Save PNG',
   '秒數': 'Seconds',
   '錄影片': 'Record video',
+  '開啟環境音': 'Turn on ambient sound', '關閉聲音': 'Mute',
   '重設全部': 'Reset everything',
   '像素池塘動畫': 'Pixel pond animation',
   '場景描述': 'Scene description',

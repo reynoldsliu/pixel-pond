@@ -14,6 +14,7 @@ import { mountRegion } from './ui/panels/region.js';
 import { deriveConfig, fetchWeather } from './ui/realworld.js';
 import { lang, setLang, t, translateDom } from './ui/i18n.js';
 import { mountTour } from './ui/tour.js';
+import { mountAudio } from './ui/audio.js';
 import { VERSION, DATE } from './version.js';
 
 // VIP 在這台裝置上調的隱藏事件機率
@@ -107,6 +108,7 @@ else {
   addEventListener('langchange', () => { langBtn(); app.refreshText(); });
   [mountControls, mountRegion, mountArt, mountPhoto, mountPixelate, mountExport, mountLibrary].forEach(mount => mount(app));
   mountTour();
+  mountAudio(app);
   // LINE／FB／IG 內建瀏覽器：提示改用外部瀏覽器（LINE 認得 openExternalBrowser=1，其他的請使用者從選單開）
   const ua = navigator.userAgent;
   if (/ Line\/|FBAN|FBAV|Instagram/i.test(ua)) {

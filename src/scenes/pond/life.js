@@ -1,7 +1,8 @@
 // 水上的生命：荷葉與睡蓮、魚影與錦鯉、綠頭鴨、青蛙。都在 5 秒循環裡跑整數圈。
 import { hash, hex, mix, rng, shade } from '../../core/color.js';
-import { heading, project } from './motion.js';
+import { heading, project, travel } from './motion.js';
 import { TAU, phase } from '../../core/math.js';
+import { LOOP } from '../../core/config.js';
 import { ramp7 } from '../../sprites/library.js';
 import { speciesById } from '../../core/ecology.js';
 
@@ -82,28 +83,36 @@ export function buildLife(G) {
     }
   }
   const ducks = swimmers(Math.round(0.8 * cfg.fauna), 5, 10, true, eco.ducks);
-  for (const d of ducks) d.look = speciesById(d.species)?.color || 'mallard';
+  for (const d of ducks) { d.look = speciesById(d.species)?.color || 'mallard'; d.dabble = d.look !== 'eider' && hash(d.x, d.y, 41) < 0.6; } // 絨鴨是潛水鴨，不倒栽蔥
   const frogs = eco.frogs.length ? lilies.filter(() => R() < 0.35 * cfg.fauna).slice(0, Math.ceil(cfg.fauna)).map(l => ({ l, ph: R() * TAU, species: pick(eco.frogs).id })) : [];
   return { lilies, fish, ducks, frogs };
 }
 
 // ---------- 每幀 ----------
+// 魚（錦鯉等鯉科）：擺幾下尾巴加速、再滑行一段（速度一快一慢）；擺尾時整條身體從頭到尾一道 S 形波（越往尾巴擺越大），滑行時身體打直
 function fishAt(f, t) {
-  const a = phase(t, 1) * f.dir + f.ph, x = f.x + Math.cos(a) * f.ax, y = f.y + Math.sin(a) * f.ay;
+  const burst = Math.sin(phase(t, 3) + f.ph), a = (phase(t, 1) + 0.22 * Math.sin(phase(t, 3) + f.ph)) * f.dir + f.ph; // 速度隨 burst 一快一慢（整數圈，接得起來）
+  const x = f.x + Math.cos(a) * f.ax, y = f.y + Math.sin(a) * f.ay;
   let vx = -Math.sin(a) * f.ax * f.dir, vy = Math.cos(a) * f.ay * f.dir; const n = Math.hypot(vx, vy) || 1;
   vx /= n; vy /= n;
-  const wig = Math.sin(phase(t, 15) + f.ph) > 0 ? 1 : -1, pts = [];
+  const amp = burst > -0.2 ? 1.3 : 0.25, pts = []; // 加速時用力擺，滑行時幾乎不動
+  const wig = Math.sin(phase(t, 15) + f.ph) > 0 ? 1 : -1;
   for (let k = 0; k <= f.len; k++) {
-    const tail = k >= f.len - 1, sw = tail ? wig * (k - f.len + 2) : 0;
+    const q = k / f.len, sw = Math.round(amp * q * q * Math.sin(phase(t, 15) + f.ph - q * 4) * 1.6); // 身體波：往尾巴傳、越後面越大
     pts.push([x - vx * k - vy * sw, y - vy * k + vx * sw, k]);
     if (k > 0 && k < f.len - 2) pts.push([x - vx * k + vy, y - vy * k - vx, k]); // 身體 2 px 寬
     if (k === f.len) pts.push([x - vx * k + vy * wig, y - vy * k - vx * wig, k]); // 尾鰭分岔
   }
   return pts;
 }
-function duckAt(d, t) { // 沿 d.ang 方向來回划（可以斜著往遠近划）
-  const a = phase(t, 1) + d.ph, c = Math.cos(a) * d.dir, [dx, dy] = project(Math.sin(a) * d.ax * d.dir, 0, d.ang || 0);
-  return { x: Math.round(d.x + dx), y: Math.round(d.y + dy), face: c * Math.cos(d.ang || 0) >= 0 ? 1 : -1, fast: Math.abs(c) > 0.35 };
+// 鴨子：沿 d.ang 方向來回划（可以斜著往遠近划）。浮水型的鴨子（綠頭鴨等）覓食時停下來「倒栽蔥」：
+// 頭鑽進水裡、屁股和尾巴翹起來，腳在水下划著維持平衡，水面一圈圈漣漪；之後翻回來繼續划
+const UPEND = [0.42, 0.6];
+function duckAt(d, t) {
+  const u = ((t / LOOP + d.ph / TAU) % 1 + 1) % 1, stop = d.dabble ? [UPEND] : [];
+  const a = TAU * travel(u, stop), c = Math.cos(a) * d.dir, [dx, dy] = project(Math.sin(a) * d.ax * d.dir, 0, d.ang || 0);
+  const up = d.dabble && u >= UPEND[0] && u < UPEND[1];
+  return { x: Math.round(d.x + dx), y: Math.round(d.y + dy), face: c * Math.cos(d.ang || 0) >= 0 ? 1 : -1, fast: !up && Math.abs(c) > 0.35, up, uu: up ? (u - UPEND[0]) / (UPEND[1] - UPEND[0]) : 0 };
 }
 const lilyDy = (S, l, t) => (S.st[6] && Math.sin(phase(t, 1) + l.ph) > 0.4 ? 1 : 0); // 步驟 6 時上下只動一個像素，彼此錯開
 
@@ -117,7 +126,11 @@ export function toneLife(S, { t, idx, put }) {
   const darken = (x, y) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < W && y < H && water[y * W + x] && idx[y * W + x] <= 6) idx[y * W + x] = Math.max(0, idx[y * W + x] - 2); };
   for (const f of S.fish) if (!f.koi) for (const [x, y] of fishAt(f, t)) darken(x, y);
   for (const d of S.ducks) {
-    const { x, y, face, fast } = duckAt(d, t);
+    const { x, y, face, fast, up, uu } = duckAt(d, t);
+    if (up) { // 倒栽蔥：身體一圈小小的漣漪往外擴
+      for (const r0 of [0, 0.5]) { const r = 2 + ((uu * 2 + r0) % 1) * 7; for (let a = 0; a < TAU; a += 0.4) put(Math.round(x + face * -2 + Math.cos(a) * r), Math.round(y + 1 + Math.sin(a) * r * 0.4), 5); }
+      continue;
+    }
     for (let k = -5; k <= 4; k++) darken(x + face * k, y + 1); // 鴨子在水上的影子
     if (fast) for (let k = 6; k <= 13; k++) if ((k + Math.floor(t * 8)) % 2) { put(x - face * k, y - Math.round(k * 0.35), 5); put(x - face * k, y + 1 + Math.round(k * 0.35), 5); }
   }
@@ -126,6 +139,9 @@ export function toneLife(S, { t, idx, put }) {
 // 綠頭鴨（寫實）：公鴨綠頭帶金屬光澤、白頸環、栗色胸、灰色身體有細紋、藍紫色翼鏡、黑尾；母鴨褐色斑駁。
 // 逐像素再依上亮下暗做形體明暗，吃水線那一排壓暗
 const DUCK = ['........hG..', '.......hGGYy', '.......GoGy.', '.......WCc..', '..TBBBBBCC..', '.TbSSbBBBCc.', '..dddddddd..'];
+// 倒栽蔥：只剩屁股、翹起的尾巴露出水面（頭在水下）；DUCK_TIP 是正在翻下去／翻回來
+const DUCK_UP = ['......T.....', '.....TW.....', '.....BBb....', '....bBBBb...', '...dddddd...'];
+const DUCK_TIP = ['............', '........TT..', '...hGBBBBW..', '..GGBBBBBb..', '..dddddddd..'];
 const DRAKE = { h: [96, 170, 120], G: [34, 88, 64], o: [16, 22, 18], Y: [228, 196, 80], y: [176, 140, 56], W: [240, 236, 226], C: [128, 72, 50], c: [96, 54, 40], B: [186, 182, 168], b: [138, 134, 124], S: [74, 82, 170], T: [34, 34, 38], d: [100, 104, 104] };
 const HEN = { h: [176, 140, 98], G: [136, 100, 66], o: [24, 18, 14], Y: [214, 140, 60], y: [160, 96, 44], W: [150, 114, 76], C: [150, 112, 74], c: [118, 86, 56], B: [160, 124, 84], b: [118, 88, 60], S: [74, 82, 170], T: [92, 68, 46], d: [96, 80, 62] };
 
@@ -157,21 +173,25 @@ export function paintLife(S, out, { t, idx, pset }) {
   for (const l of S.lilies) for (const [xx, yy, c] of l.pts) pset(l.x + xx, l.y + yy + lilyDy(S, l, t), c);
   // 青蛙：蹲在荷葉中間，偶爾眨眼、鼓起喉嚨
   for (const { l, ph } of S.frogs) {
-    const x = l.x, y = l.y + lilyDy(S, l, t), blink = Math.sin(phase(t, 2) + ph) > 0.95, croak = Math.sin(phase(t, 3) + ph * 2) > 0.85;
+    const x = l.x, y = l.y + lilyDy(S, l, t), blink = Math.sin(phase(t, 2) + ph) > 0.95;
+    // 叫的時候喉下的鳴囊一下一下鼓成一顆泡泡（一段一段地叫，每段鼓好幾下）
+    const bout = Math.sin(phase(t, 2) + ph * 2) > 0.35, puff = bout ? Math.max(0, Math.sin(phase(t, 20) + ph)) : 0, croak = puff > 0.3;
     const G = [104, 156, 62], g = [70, 112, 44], E = blink ? g : [30, 40, 26];
     pset(x - 1, y - 2, G); pset(x + 1, y - 2, G); pset(x - 1, y - 3, E); pset(x + 1, y - 3, E);
     pset(x, y - 2, croak ? [236, 226, 160] : G); pset(x - 1, y - 1, G); pset(x, y - 1, [150, 190, 90]); pset(x + 1, y - 1, G);
     pset(x - 2, y - 1, g); pset(x + 2, y - 1, g); pset(x - 2, y, g); pset(x + 2, y, g);
+    if (puff > 0.75) { const sac = [238, 232, 190]; pset(x - 1, y - 1, sac); pset(x, y - 1, sac); pset(x + 1, y - 1, sac); pset(x, y, shade(sac, 0.85)); } // 鼓滿：比頭還寬
   }
   // 鴨子：隨波上下 1 px，朝前進方向
   for (const d of S.ducks) {
-    const { x, y, face } = duckAt(d, t), bob = Math.sin(phase(t, 3) + d.ph) > 0.5 ? 1 : 0, L = DUCK_LOOKS[d.look] || DUCK_LOOKS.mallard, P = d.hen ? L[1] : L[0];
-    DUCK.forEach((row, r) => [...row].forEach((ch, c) => {
+    const { x, y, face, up, uu } = duckAt(d, t), bob = Math.sin(phase(t, 3) + d.ph) > 0.5 ? 1 : 0, L = DUCK_LOOKS[d.look] || DUCK_LOOKS.mallard, P = d.hen ? L[1] : L[0];
+    const rows = up ? (uu < 0.12 || uu > 0.88 ? DUCK_TIP : DUCK_UP) : DUCK, top = y - rows.length + 1 + (up ? Math.round(Math.sin(uu * TAU * 6) * 0.5) : bob); // 倒栽蔥時腳在水下划、屁股一點一點地晃
+    rows.forEach((row, r) => [...row].forEach((ch, c) => {
       if (!P[ch]) return;
       let col = P[ch];
       if ('BbCc'.includes(ch)) { const h = hash(c, r, d.hen ? 3 : 4); col = shade(col, d.hen ? (h < 0.35 ? 0.78 : h > 0.8 ? 1.12 : 1) : (h < 0.25 ? 0.9 : 1)); } // 羽毛斑紋 / 細紋
       col = shade(col, 1.08 - r * 0.035); // 上亮下暗
-      pset(x + face * (c - 6), y - 6 + r + bob, col.map(Math.round));
+      pset(x + face * (c - 6), top + r, col.map(Math.round));
     }));
   }
 }

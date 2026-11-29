@@ -95,11 +95,13 @@ export function paintMoon(S, out, { pset }) {
   }
 }
 
-// 蝙蝠：繞小 8 字（整數圈，接得起來），每 0.1 秒拍一次翅膀
+// 蝙蝠：繞小 8 字加上急轉（整數圈，接得起來），每 0.1 秒拍一次翅膀
 export function paintBats(S, out, { t, pset }) {
   const col = shade([34, 26, 40], 1), u = t / LOOP;
   for (const b of S.bats) {
-    const x = Math.round(b.x + Math.sin(TAU * (u * b.c + b.ph)) * b.ax), y = Math.round(b.y + Math.sin(TAU * (u * b.c * 2 + b.ph2)) * b.ay);
+    // 蝙蝠不像鳥那樣平順：邊飛邊忽左忽右、忽上忽下地急轉（追蟲子），疊在大 8 字上
+    const jx = Math.sin(TAU * (u * b.c * 9 + b.ph)) * 2 * b.z, jy = Math.sin(TAU * (u * b.c * 13 + b.ph2)) * 1.5 * b.z;
+    const x = Math.round(b.x + Math.sin(TAU * (u * b.c + b.ph)) * b.ax + jx), y = Math.round(b.y + Math.sin(TAU * (u * b.c * 2 + b.ph2)) * b.ay + jy);
     const rows = BAT[(Math.floor(t * 10) + b.id) & 1], z = b.z;
     rows.forEach((row, r) => [...row].forEach((ch, c) => { if (ch === 'm') for (let a = 0; a < z; a++) for (let d = 0; d < z; d++) pset(x + (c - 3) * z + a, y + (r - 2) * z + d, col); }));
   }
