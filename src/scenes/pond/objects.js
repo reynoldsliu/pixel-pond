@@ -193,14 +193,15 @@ export function swayDx(o, row, t, wind) {
 export function paintObjects(S, out, { t, pset }) {
   const { W, H, cfg } = S;
   for (const o of S.objs) {
+    const px = o.frame ? o.frames[o.frame(t)] : o.px; // 會動的物件（例如聖誕老人揮手）：同尺寸的多張畫格，依時間挑一張
     for (let r = 0; r < o.h; r++) {
       const y = o.y1 + r;
       if (y < 0 || y >= H) continue;
       const dx = swayDx(o, r, t, cfg.wind);
       for (let c = 0; c < o.w; c++) {
         const p = (r * o.w + c) * 4, x = o.x1 + c + dx;
-        if (!o.px[p + 3] || x < 0 || x >= W) continue;
-        const q = (y * W + x) * 4; out[q] = o.px[p]; out[q + 1] = o.px[p + 1]; out[q + 2] = o.px[p + 2];
+        if (!px[p + 3] || x < 0 || x >= W) continue;
+        const q = (y * W + x) * 4; out[q] = px[p]; out[q + 1] = px[p + 1]; out[q + 2] = px[p + 2];
       }
     }
     if (o.anim === 'fire') { // 每 0.1 秒換一格：中間高兩側低、隨機跳動，火心亮、往上變暗紅；偶爾飄出火星
