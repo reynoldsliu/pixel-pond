@@ -7,7 +7,7 @@ import { hash, hex, mix, rng, shade } from '../../core/color.js';
 import { builder, envK, frames } from '../../sprites/library.js';
 import { swayDx, placeSprite, placeFrames, behindTree, castShadows } from './objects.js';
 import { groundOk } from './rules.js';
-import { heading, travel, pingpong, faceOf, linePts, pathOk } from './motion.js';
+import { heading, travel, pingpong, faceOf, linePts, pathOk, planRounds, roundOf } from './motion.js';
 
 const GRAZE = 2.2; // 麋鹿每個循環低頭吃草的秒數（站著不動）
 
@@ -189,10 +189,16 @@ export function buildHoliday(S) {
   };
   // 吃草時站著不動；其他時間慢慢走一小段再轉身走回來（腳一步一步交替），整條路都要在地上
   const walker = (rudolph, p) => {
-    const ang = heading(R, 35), len = 10 * zoom, o = p && put(null, pathOk(linePts(p[0], p[1], ang, len, 4), (x, y) => x >= 0 && y >= 0 && x < W && y < S.H && groundOk('reindeer', S, y * W + x) && !path[y * W + x]) ? p : null, 'reindeer', deer(rudolph, true));
+    const ang = heading(R, 35), len = 10 * zoom, onGround = (a, l) => pathOk(linePts(p[0], p[1], a, l, 4), (x, y) => x >= 0 && y >= 0 && x < W && y < S.H && groundOk('reindeer', S, y * W + x) && !path[y * W + x]);
+    const o = p && put(null, onGround(ang, len) ? p : null, 'reindeer', deer(rudolph, true));
     if (!o) return o;
     const off = o.off;
-    o.move = t => { const w = pingpong(travel(((t + off) % LOOP) / LOOP, [[0, GRAZE / LOOP]]), ang, len); return { ...w, dx: w.x, dy: w.y, flip: faceOf(ang, w.back) > 0 }; }; // 畫格的頭朝左
+    // 每一輪吃完草往不同方向走（左右、遠近鏡像），走的距離 0.6–1.3 倍；整條路都要在地上
+    const plan = planRounds(S, p[0] * 7919 + p[1], (r, h) => ({ ang: (h(1) < 0.5 ? ang : Math.PI - ang) * (h(2) < 0.5 ? 1 : -1), len: len * (0.6 + h(3) * 0.7) }), v => onGround(v.ang, v.len), { ang, len });
+    o.move = (t, T) => {
+      const v = T === undefined ? plan[0] : plan[roundOf(S, T, off)], w = pingpong(travel(((t + off) % LOOP) / LOOP, [[0, GRAZE / LOOP]]), v.ang, v.len);
+      return { ...w, dx: w.x, dy: w.y, flip: faceOf(v.ang, w.back) > 0 }; // 畫格的頭朝左
+    };
     return o;
   };
   for (let n = 0, m = 1 + (R() < 0.5); n < m; n++) { const r = n === 0 && R() < 0.5; walker(r, spot()); }
@@ -329,6 +335,14 @@ export function paintSnow(S, out, { t, pset }) {
     pset(x, y, F.near ? white : far);
     if (F.near) pset(x + 1, y, white);
   }
+}
+
+// 聲音：雪橇飛過時一路叮叮噹噹（聲音跟著雪橇從右往左移）；聖誕老人大笑時「呵、呵、呵」（跟畫面的一顛一顛對齊）
+export function xmasSounds(S) {
+  const out = [], G = S.sleigh;
+  if (G) for (let tt = 0; tt < G.D; tt += 0.2) out.push({ at: tt, every: S.period, kind: 'jingle', vol: 0.22, x: G.startX - G.span * tt / G.D, y: G.y });
+  if (S.santa) for (const at of [2.4, 2.8, 3.2]) out.push({ at, every: LOOP, kind: 'ho', vol: 0.45, x: S.santa.cx, y: S.santa.base });
+  return out;
 }
 
 // 聲音：煙火升空的咻——（跟 RISE 一樣長）、炸開的砰（再拖一串劈哩啪啦）

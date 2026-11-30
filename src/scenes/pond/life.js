@@ -1,6 +1,6 @@
 // 水上的生命：荷葉與睡蓮、魚影與錦鯉、綠頭鴨、青蛙。都在 5 秒循環裡跑整數圈。
 import { hash, hex, mix, rng, shade } from '../../core/color.js';
-import { heading, project, travel } from './motion.js';
+import { heading, project, travel, planRounds, live, rounds, cueAt } from './motion.js';
 import { TAU, phase } from '../../core/math.js';
 import { LOOP } from '../../core/config.js';
 import { ramp7 } from '../../sprites/library.js';
@@ -52,6 +52,7 @@ export function buildLife(G) {
     }
     return true;
   };
+  const lineOk = (x, y, ax, ang) => [-1, -0.5, 0, 0.5, 1].every(q => { const [dx, dy] = project(q * (ax + 4 * s), 0, ang); return loopOk(x + dx, y + dy, 0, 0); }); // 鴨子來回划的整條路線都在夠深的水裡
   let pool = null;
   const swimmers = (n, a0, a1, flat, from, koiSp = null) => {
     pool = from;
@@ -62,7 +63,7 @@ export function buildLife(G) {
       if (i < 0) break;
       const x = i % W, y = (i / W) | 0, ax = jitter(a0, a1) * s, ay = flat ? 1 : ax * Math.min(0.8, ry / rx * 1.2);
       const ang = flat ? heading(R, 40) : 0; // 鴨子：來回划水的方向可以斜（離水平最多 40°，身體是側面畫的）
-      if (flat ? ![-1, -0.5, 0, 0.5, 1].every(q => { const [dx, dy] = project(q * (ax + 4 * s), 0, ang); return loopOk(x + dx, y + dy, 0, 0); }) : !loopOk(x, y, ax + 4 * s, ay)) continue;
+      if (flat ? !lineOk(x, y, ax, ang) : !loopOk(x, y, ax + 4 * s, ay)) continue;
       list.push({ x, y, ax, ay, ang, dir: R() < 0.5 ? 1 : -1, ph: R() * TAU, koi: R() < 0.4, hen: R() < 0.45, len: Math.max(5, Math.round(7 * persp(y))) });
       const f = list[list.length - 1]; // 錦鯉只出現在東亞的公園池塘；其他都是當地原生魚的水下暗影
       const native = pool.filter(p => p.kind !== 'fish:koi');
@@ -83,8 +84,20 @@ export function buildLife(G) {
     }
   }
   const ducks = swimmers(Math.round(0.8 * cfg.fauna), 5, 10, true, eco.ducks);
-  for (const d of ducks) { d.look = speciesById(d.species)?.color || 'mallard'; d.dabble = d.look !== 'eider' && hash(d.x, d.y, 41) < 0.6; } // 絨鴨是潛水鴨，不倒栽蔥
+  for (const d of ducks) {
+    d.look = speciesById(d.species)?.color || 'mallard';
+    const canDabble = d.look !== 'eider'; // 絨鴨是潛水鴨，不倒栽蔥
+    d.dabble = canDabble && hash(d.x, d.y, 41) < 0.6;
+    d.calls = d.look === 'mallard' || d.look === 'spotbill' ? 2 : 0; // 綠頭鴨、花嘴鴨會叫；其他種類很少出聲
+    // 每一輪：這輪要不要倒栽蔥（覓食一陣一陣的）、叫不叫、叫幾聲；往左或往右、往遠或往近划（鏡像）、划多遠（0.6–1.2 倍）
+    d.plan = planRounds(G, d.x * 7919 + d.y * 31 + 3, (r, h) => ({
+      dabble: canDabble && h(1) < 0.6, calls: d.calls && h(2) < 0.6 ? 1 + (h(3) < 0.5) : 0,
+      dir: h(4) < 0.5 ? 1 : -1, ang: h(5) < 0.5 ? d.ang : -d.ang, ax: d.ax * (0.6 + h(6) * 0.6),
+    }), v => lineOk(d.x, d.y, v.ax, v.ang));
+  }
+  // 青蛙：每一輪有的叫、有的安靜（雄蛙一陣一陣地叫，中間會停很久）；一輪從叫聲間隔的中間開始，不會叫到一半被切掉
   const frogs = eco.frogs.length ? lilies.filter(() => R() < 0.35 * cfg.fauna).slice(0, Math.ceil(cfg.fauna)).map(l => ({ l, ph: R() * TAU, species: pick(eco.frogs).id })) : [];
+  for (const f of frogs) { f.calls = true; f.off = -((((1.5 * Math.PI - 2 * f.ph) / (4 * Math.PI)) * LOOP % (LOOP / 2)) + LOOP / 2) % (LOOP / 2); f.plan = planRounds(G, f.l.x * 7919 + f.l.y, (r, h) => ({ calls: h(1) < 0.65 })); }
   return { lilies, fish, ducks, frogs };
 }
 
@@ -117,7 +130,7 @@ function duckAt(d, t) {
 const lilyDy = (S, l, t) => (S.st[6] && Math.sin(phase(t, 1) + l.ph) > 0.4 ? 1 : 0); // 步驟 6 時上下只動一個像素，彼此錯開
 
 // 色號階段：荷葉的 1 px 陰影、魚的水下暗影、鴨子的影子與 V 形水痕
-export function toneLife(S, { t, idx, put }) {
+export function toneLife(S, { t, T, idx, put }) {
   const { W, H, water } = S;
   if (S.st[6]) for (const l of S.lilies) {
     const dy = Math.sin(phase(t, 1) + l.ph) > 0.4 ? 1 : 0;
@@ -125,8 +138,8 @@ export function toneLife(S, { t, idx, put }) {
   }
   const darken = (x, y) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < W && y < H && water[y * W + x] && idx[y * W + x] <= 6) idx[y * W + x] = Math.max(0, idx[y * W + x] - 2); };
   for (const f of S.fish) if (!f.koi) for (const [x, y] of fishAt(f, t)) darken(x, y);
-  for (const d of S.ducks) {
-    const { x, y, face, fast, up, uu } = duckAt(d, t);
+  for (const d0 of S.ducks) {
+    const d = live(d0, S, T, d0.ph / TAU * LOOP), { x, y, face, fast, up, uu } = duckAt(d, t);
     if (up) { // 倒栽蔥：身體一圈小小的漣漪往外擴
       for (const r0 of [0, 0.5]) { const r = 2 + ((uu * 2 + r0) % 1) * 7; for (let a = 0; a < TAU; a += 0.4) put(Math.round(x + face * -2 + Math.cos(a) * r), Math.round(y + 1 + Math.sin(a) * r * 0.4), 5); }
       continue;
@@ -154,7 +167,7 @@ const EIDER_HEN = { ...HEN, h: [140, 96, 60], G: [120, 82, 50], W: [140, 96, 60]
 const DUCK_LOOKS = { mallard: [DRAKE, HEN], spotbill: [SPOTBILL, SPOTBILL], muscovy: [MUSCOVY, MUSCOVY], whistling: [WHISTLING, WHISTLING], eider: [EIDER, EIDER_HEN] };
 
 // 顏色階段：錦鯉（水面下，和水混三成）、荷葉、青蛙、鴨子
-export function paintLife(S, out, { t, idx, pset }) {
+export function paintLife(S, out, { t, T, idx, pset }) {
   const { W, H, water, RAMP } = S;
   for (const f of S.fish) if (f.koi) for (const [x, y, k] of fishAt(f, t)) {
     const X = Math.round(x), Y = Math.round(y);
@@ -172,10 +185,10 @@ export function paintLife(S, out, { t, idx, pset }) {
   }
   for (const l of S.lilies) for (const [xx, yy, c] of l.pts) pset(l.x + xx, l.y + yy + lilyDy(S, l, t), c);
   // 青蛙：蹲在荷葉中間，偶爾眨眼、鼓起喉嚨
-  for (const { l, ph } of S.frogs) {
-    const x = l.x, y = l.y + lilyDy(S, l, t), blink = Math.sin(phase(t, 2) + ph) > 0.95;
+  for (const f of S.frogs) {
+    const { l, ph, calls } = live(f, S, T, f.off), x = l.x, y = l.y + lilyDy(S, l, t), blink = Math.sin(phase(t, 2) + ph) > 0.95;
     // 叫的時候喉下的鳴囊一下一下鼓成一顆泡泡（一段一段地叫，每段鼓好幾下）
-    const bout = Math.sin(phase(t, 2) + ph * 2) > 0.35, puff = bout ? Math.max(0, Math.sin(phase(t, 20) + ph)) : 0, croak = puff > 0.3;
+    const bout = calls && Math.sin(phase(t, 2) + ph * 2) > 0.35, puff = bout ? Math.max(0, Math.sin(phase(t, 20) + ph)) : 0, croak = puff > 0.3;
     const G = [104, 156, 62], g = [70, 112, 44], E = blink ? g : [30, 40, 26];
     pset(x - 1, y - 2, G); pset(x + 1, y - 2, G); pset(x - 1, y - 3, E); pset(x + 1, y - 3, E);
     pset(x, y - 2, croak ? [236, 226, 160] : G); pset(x - 1, y - 1, G); pset(x, y - 1, [150, 190, 90]); pset(x + 1, y - 1, G);
@@ -183,8 +196,8 @@ export function paintLife(S, out, { t, idx, pset }) {
     if (puff > 0.75) { const sac = [238, 232, 190]; pset(x - 1, y - 1, sac); pset(x, y - 1, sac); pset(x + 1, y - 1, sac); pset(x, y, shade(sac, 0.85)); } // 鼓滿：比頭還寬
   }
   // 鴨子：隨波上下 1 px，朝前進方向
-  for (const d of S.ducks) {
-    const { x, y, face, up, uu } = duckAt(d, t), bob = Math.sin(phase(t, 3) + d.ph) > 0.5 ? 1 : 0, L = DUCK_LOOKS[d.look] || DUCK_LOOKS.mallard, P = d.hen ? L[1] : L[0];
+  for (const d0 of S.ducks) {
+    const d = live(d0, S, T, d0.ph / TAU * LOOP), { x, y, face, up, uu } = duckAt(d, t), bob = Math.sin(phase(t, 3) + d.ph) > 0.5 ? 1 : 0, L = DUCK_LOOKS[d.look] || DUCK_LOOKS.mallard, P = d.hen ? L[1] : L[0];
     const rows = up ? (uu < 0.12 || uu > 0.88 ? DUCK_TIP : DUCK_UP) : DUCK, top = y - rows.length + 1 + (up ? Math.round(Math.sin(uu * TAU * 6) * 0.5) : bob); // 倒栽蔥時腳在水下划、屁股一點一點地晃
     rows.forEach((row, r) => [...row].forEach((ch, c) => {
       if (!P[ch]) return;
@@ -198,15 +211,20 @@ export function paintLife(S, out, { t, idx, pset }) {
 
 // 聲音：母綠頭鴨大聲「嘎、嘎」、公鴨比較小聲沙啞；倒栽蔥鑽進水裡「撲通」一小聲；青蛙每次鳴囊鼓滿叫一聲（跟畫面上鼓起的那一刻對齊）
 export function lifeSounds(S) {
-  const out = [], cue = (at, kind, vol, x, y) => out.push({ at: ((at % LOOP) + LOOP) % LOOP, every: LOOP, kind, vol, x, y });
-  for (const d of S.ducks) {
-    const t = u => (u - d.ph / TAU) * LOOP;
-    if (d.look === 'mallard' || d.look === 'spotbill') { cue(t(0.12), d.hen ? 'quack' : 'rasp', d.hen ? 0.5 : 0.3, d.x, d.y); cue(t(0.15), d.hen ? 'quack' : 'rasp', d.hen ? 0.4 : 0.25, d.x, d.y); }
-    if (d.dabble) cue(t(UPEND[0]), 'plop', 0.35, d.x, d.y);
-  }
-  for (const { l, ph } of S.frogs) for (let k = 0; k < 20; k++) { // 鳴囊在 sin(phase(t,20)+ph) 的最高點鼓滿
-    const t = ((Math.PI / 2 - ph) / TAU + k) / 20 * LOOP;
-    if (Math.sin(phase(t, 2) + ph * 2) > 0.35) cue(t, 'croak', 0.45, l.x, l.y);
+  const out = [];
+  for (let r = 0; r < rounds(S); r++) { // 每一輪照這輪抽到的行為出聲
+    for (const d0 of S.ducks) {
+      const d = { ...d0, ...d0.plan?.[r] }, off = d0.ph / TAU * LOOP, cue = (u, kind, vol) => out.push({ ...cueAt(S, r, u * LOOP, off), kind, vol, x: d.x, y: d.y });
+      for (let k = 0; k < d.calls; k++) cue(0.12 + k * 0.03, d.hen ? 'quack' : 'rasp', (d.hen ? 0.5 : 0.3) * (1 - k * 0.2));
+      if (d.dabble) cue(UPEND[0], 'plop', 0.35);
+    }
+    for (const f of S.frogs) { // 鳴囊在 sin(phase(t,20)+ph) 的最高點鼓滿
+      if (!{ ...f, ...f.plan?.[r] }.calls) continue;
+      for (let k = 0; k < 20; k++) {
+        const t = ((Math.PI / 2 - f.ph) / TAU + k) / 20 * LOOP;
+        if (Math.sin(phase(t, 2) + f.ph * 2) > 0.35) out.push({ ...cueAt(S, r, (((t + f.off) % LOOP) + LOOP) % LOOP, f.off), kind: 'croak', vol: 0.45, x: f.l.x, y: f.l.y });
+      }
+    }
   }
   return out;
 }

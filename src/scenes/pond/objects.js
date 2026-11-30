@@ -221,12 +221,12 @@ function shadowAt({ W, H, water }, out, cx, base, w) {
   }
 }
 
-export function paintObjects(S, out, { t, pset }) {
+export function paintObjects(S, out, { t, T, pset }) {
   const { W, H, cfg } = S;
   for (const o of S.objs) {
     const px = o.frame ? o.frames[o.frame(t)] : o.px; // 會動的物件（例如聖誕老人揮手）：同尺寸的多張畫格，依時間挑一張
-    // 會走動的（o.move(t) → { dx, dy, flip }）：整張平移、flip 以腳下 cx 為軸左右翻；影子跟著走（靜態影子不畫）
-    const m = o.move ? o.move(t) : null, mx = m ? Math.round(m.dx) : 0, my = m ? Math.round(m.dy) : 0;
+    // 會走動的（o.move(t, T) → { dx, dy, flip }；T 是週期裡的時間，決定這一輪往哪走）：整張平移、flip 以腳下 cx 為軸左右翻；影子跟著走（靜態影子不畫）
+    const m = o.move ? o.move(t, T) : null, mx = m ? Math.round(m.dx) : 0, my = m ? Math.round(m.dy) : 0;
     if (m) shadowAt(S, out, o.cx + mx, o.base + my, o.w);
     for (let r = 0; r < o.h; r++) {
       const y = o.y1 + r + my;

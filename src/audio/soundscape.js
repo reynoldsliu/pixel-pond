@@ -1,20 +1,26 @@
 // 環境底音（第一階段）：從場景算出每一層聲音要多大聲（0–1），不碰瀏覽器，可以用 node 測。
 //   water：池塘、湖、河的水聲（輕輕拍岸）；waves：海岸、海洋的海浪（跟畫面上的浪同步一推一退）
 //   wind：風（跟著風力滑桿，下雨時大一點）；rain：雨聲（天氣是雨時）
+//   crickets：蟲鳴（夜晚、黃昏的陸地上；下雨、下雪、海洋上沒有）
+//   主題：雪地／聖誕主題時整體安靜下來（雪會吸音，水聲、風聲都小一點）
 // 實際發聲在 ui/audio.js。
-import { LOOP } from '../core/config.js';
+import { LOOP, THEMES } from '../core/config.js';
 
 export const SURF = LOOP / 2; // 畫面上浪打上岸的週期（water.js 的 surfPhase）
 export const CRASH = 0.6; // 一個浪週期裡，浪打到最高的那一刻（0–1）
 
 export function soundscape(S) {
   const cfg = S?.cfg || {}, wx = S?.wx || 'clear', pond = S?.type === 'pond', sea = pond && !!S.sea;
-  const wind = Math.min(1, Math.max(0, (cfg.wind ?? 1) / 3));
+  const wind = Math.min(1, Math.max(0, (cfg.wind ?? 1) / 3)), snow = !!THEMES[cfg.theme]?.snow || cfg.palette === 'winter', hush = snow ? 0.6 : 1;
+  // 天色：天空越暗越是晚上；紅多藍少是黃昏（即時同步的天色不一定有 palette 名稱，所以看顏色）
+  const [r = 200, g = 220, b = 230] = S?.C?.sky || [], lum = (0.3 * r + 0.59 * g + 0.11 * b) / 255, dusk = r - b > 60;
+  const bugs = !pond || S.habitat === 'ocean' || snow || wx === 'rain' ? 0 : lum < 0.6 ? 0.45 : dusk ? 0.25 : 0;
   return {
-    water: pond && !sea ? 0.55 : 0,
+    water: (pond && !sea ? 0.55 : 0) * hush,
     waves: sea ? (S.habitat === 'ocean' ? 0.85 : 0.65) : 0,
-    wind: Math.min(1, 0.06 + wind * 0.6 + (wx === 'rain' ? 0.15 : 0)),
+    wind: Math.min(1, 0.06 + wind * 0.6 + (wx === 'rain' ? 0.15 : 0)) * (snow ? 0.75 : 1),
     rain: wx === 'rain' ? 0.7 : 0,
+    crickets: bugs,
     surf: SURF / (cfg.speed || 1), // 秒：速度滑桿會讓浪變快
   };
 }

@@ -7,6 +7,7 @@
 //         幾乎不濺水 → 水面留下一塊平滑的「尾印」（fluke print）慢慢散開 → 潛到深處
 //   拍尾（lobtailing，約三成的鯨魚）：頭朝下倒立在水裡，尾柄抬出水面，往腹面那側把尾鰭整片拍在水上，連拍兩下，
 //         每下炸開大水花、留一圈白沫
+//   每一輪（5 秒）抽一種：淺潛換氣最常見、舉尾深潛其次、拍尾最少（會拍尾的那三成鯨魚比較常拍），見 marine.js
 //   拱背與舉尾時鯨魚會順勢轉一點身，讓尾鰭以 3/4 側面朝向觀眾（這也是賞鯨船常看到的角度）
 // 做法：把鯨魚當成一條會彎的脊椎 + 每節橢圓截面（3D），依姿勢算出每個點，再用場景同一個斜俯視投影畫到畫面上；
 //       水面以上的點（依遠近排序）畫成像素，水面以下的點在水面壓出暗影。
@@ -51,8 +52,24 @@ const LOBTAIL = [
   [0.92, -7, 60, 0, 0, 0.3, 1, 0.62],
   [1, -7, 0, 0, 0, 0, 0, 0.3],
 ];
+// 淺潛（一般換氣，最常見）：浮上來噴氣、背脊滾過水面、尾柄微微拱起，尾鰭不出水就沉下去。
+// 座頭鯨在一次深潛（舉尾）之前，通常會這樣換好幾口氣
+const BREATHE = [
+  [0, -7, 0, 0, 0, 0, 0, 0.3],
+  [0.16, -2.4, 0, 0, 0, 0, 0, 0.3],
+  [0.25, -0.55, 0, 40, 0, 0, 0, 0.2],
+  [0.4, -0.45, 3, 50, 0, 0, 0, 0.45],
+  [0.5, -0.35, 8, 70, 0, 0, 0.15, 0.6],
+  [0.6, -0.45, 14, 95, 0, 0, 0.15, 0.68], // 尾柄微拱，尾鰭留在水下
+  [0.7, -1.8, 18, 50, 0, 0, 0, 0.72],
+  [0.82, -4, 12, 20, 0, 0, 0, 0.5],
+  [1, -7, 0, 0, 0, 0, 0, 0.3],
+];
+const TABLES = { dive: DIVE, lobtail: LOBTAIL, breathe: BREATHE };
+// 這一輪做什麼：plan 抽到的 act；沒有就看這隻是不是會拍尾的
+export const actOf = m => m.act || (m.lobtail ? 'lobtail' : 'dive');
 export const SLAMS = [0.665, 0.755];
-export const whaleStops = m => [[0.5, m.lobtail ? 0.92 : 0.9]]; // 拱背、舉尾的那段停在原地
+export const whaleStops = m => [[0.5, actOf(m) === 'lobtail' ? 0.92 : 0.9]]; // 拱背、舉尾的那段停在原地
 const BLOW = [0.25, 0.42], PRINT = 0.84;
 
 function key(list, u) {
@@ -67,7 +84,7 @@ const flat = s => (s > 0.6 ? 1 - 0.5 * (s - 0.6) / 0.4 : s < 0.2 ? 1.15 : 1); //
 
 // 這一刻的姿勢：脊椎上的點（g 往前、h 往上，單位 px）、方向、截面
 export function whalePose(m, u, hd) {
-  const [, y0, phi, kap, lift, sink, yaw, sh] = key(m.lobtail ? LOBTAIL : DIVE, u);
+  const [, y0, phi, kap, lift, sink, yaw, sh] = key(TABLES[actOf(m)], u);
   const L = m.len, Rm = 0.11 * L, N = Math.ceil(L * 1.5), ds = L / N, ref = Math.round(sh * N);
   const beta = s => (phi - kap * (s - sh) + lift * sm((s - 0.62) / 0.38)) * DEG; // 頭 → 尾的方向（0 = 往後水平、90° = 朝上）
   const g = new Float64Array(N + 1), h = new Float64Array(N + 1);
@@ -153,7 +170,7 @@ export function paintWhale(S, out, m, P, k, t, pset) {
   }
   for (const [key, { c }] of buf) pset(key % W, (key / W) | 0, c.map(Math.round));
   // 尾鰭舉起時：水從後緣成串流下（越早越多）
-  if (!m.lobtail && u > 0.6 && u < 0.84) {
+  if (actOf(m) === 'dive' && u > 0.6 && u < 0.84) {
     const heavy = u < 0.72, seen = new Set();
     for (const [x, y, g, w] of foam) { // 後緣每隔幾 px 一串（同一串只畫一次）
       const id = Math.round(w / (1.5 * z));
@@ -178,7 +195,7 @@ export function paintWhale(S, out, m, P, k, t, pset) {
     }
   }
   // 尾鰭出水：水面一圈小水花；拍尾：每一下炸開大水花
-  if (m.lobtail) for (const sl of SLAMS) {
+  if (actOf(m) === 'lobtail') for (const sl of SLAMS) {
     if (u < sl || u > sl + 0.08) continue;
     const v = (u - sl) / 0.08, e = whalePose(m, sl, P.hd), tip = e.pts[e.pts.length - 1];
     const [sx, sy] = frameOf(e.hd).scr(P.x, P.y, tip.g - 0.05 * e.L, 0, 0);
@@ -216,7 +233,7 @@ export function toneWhale(S, m, P, { idx, put }) {
     }
   }
   // 尾印：尾巴滑下去的地方留一塊平滑的水（波紋被壓平），慢慢擴大、淡掉；剛入水時邊上一圈白沫
-  const prints = m.lobtail ? SLAMS.map(s => [s, 0.2]) : [[PRINT, 1 - PRINT]];
+  const act = actOf(m), prints = act === 'lobtail' ? SLAMS.map(s => [s, 0.2]) : act === 'dive' ? [[PRINT, 1 - PRINT]] : [];
   for (const [u0, life] of prints) {
     if (u < u0 || u > u0 + life) continue;
     const v = (u - u0) / life, e = whalePose(m, u0 - 0.04, P.hd), tail = e.pts[e.pts.length - 1];
@@ -233,4 +250,4 @@ export function toneWhale(S, m, P, { idx, put }) {
 }
 
 // 聲音（第二階段）：[u, 種類, 音量]。噴氣是「噗——」的一大口氣；舉尾時水從尾鰭嘩啦流下；滑進水裡幾乎沒聲音；拍尾是轟的一聲大水花
-export const whaleSounds = m => [[BLOW[0], 'blow', 1], ...(m.lobtail ? SLAMS.map(u => [u, 'slam', 1]) : [[0.64, 'cascade', 0.7], [PRINT - 0.02, 'slip', 0.5]])];
+export const whaleSounds = m => [[BLOW[0], 'blow', 1], ...({ lobtail: SLAMS.map(u => [u, 'slam', 1]), dive: [[0.64, 'cascade', 0.7], [PRINT - 0.02, 'slip', 0.5]], breathe: [[0.66, 'slip', 0.3]] })[actOf(m)]];

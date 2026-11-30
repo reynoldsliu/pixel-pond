@@ -107,6 +107,15 @@ export function paintBats(S, out, { t, pset }) {
   }
 }
 
+// 聲音：每隻蝙蝠一輪吱吱幾聲（時間用 hash 決定）；鬼魂浮到最高時「嗚——」一聲
+export function halloweenSounds(S) {
+  const out = [];
+  for (const b of S.bats || []) for (let k = 0; k < 3; k++) out.push({ at: hash(b.id, k, 61) * LOOP, every: LOOP, kind: 'squeak', vol: 0.18, x: b.x, y: b.y });
+  const G = S.ghost;
+  if (G) out.push({ at: (((0.75 - G.ph) % 1 + 1) % 1) * LOOP / 2, every: LOOP, kind: 'moan', vol: 0.35, x: G.x, y: G.y, dur: 1.6 });
+  return out;
+}
+
 // 鬼魂：半透明（跟底下的顏色混），左右飄、上下浮，裙襬兩格交替
 export function paintGhost(S, out, { t }) {
   const G = S.ghost;

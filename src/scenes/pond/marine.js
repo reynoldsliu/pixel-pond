@@ -10,7 +10,7 @@ import { LOOP } from '../../core/config.js';
 import { TAU, phase } from '../../core/math.js';
 import { hash, rng, shade } from '../../core/color.js';
 import { envK } from '../../sprites/library.js';
-import { heading, project, orbitPts, pathOk } from './motion.js';
+import { heading, project, orbitPts, pathOk, planRounds, pickW, live, rounds, cueAt } from './motion.js';
 import { toneWhale, paintWhale, whaleSounds } from './whale.js';
 
 const sm = v => (v <= 0 ? 0 : v >= 1 ? 1 : v * v * (3 - 2 * v));
@@ -42,6 +42,26 @@ export function buildMarine(S) {
     const w = list[list.length - 1]; // 鯨魚：三成會倒立拍尾；尾鰭腹面黑斑的多寡每隻不同（用位置算，不多用亂數）
     w.lobtail = kind === 'whale' && hash(x, y, 31) < 0.3; w.dark = 0.05 + hash(x, y, 32) * 0.4;
     break;
+  }
+  // 每一輪的變化（行為頻率照現實）：鯨魚淺潛換氣 > 舉尾深潛 > 拍尾，方向左右、遠近都可以鏡像，游的距離 0.7–1.2 倍；
+  // 海豚整群一起決定這輪要躍出還是只浮上來換氣；鯊魚有時整輪都待在水下。整條路線都要在外海（ok）
+  const pod = list[0]?.x | 0;
+  for (const m of list) {
+    if (m.ball) continue;
+    if (kind === 'whale') {
+      m.act = m.lobtail ? 'lobtail' : 'dive';
+      m.plan = planRounds(S, m.x * 7919 + m.y, (r, h) => {
+        const k = 0.7 + h(1) * 0.5;
+        return { act: pickW(h(2), { breathe: 4, dive: 3, lobtail: m.lobtail ? 2.5 : 0.3 }), dir: h(3) < 0.5 ? 1 : -1, ang: h(4) < 0.5 ? m.ang : -m.ang, ax: m.ax * k, ay: m.ay * k };
+      }, v => pathOk(orbitPts(m.x, m.y, v.ang, v.ax + m.len * 0.6, v.ay + m.len * 0.2), ok));
+      continue;
+    }
+    // 繞的圈大小換了，但循環起點（u = 0）的位置不變 → 輪與輪之間不會跳
+    const a0 = Math.PI / 2 - TAU * 0.775, [ox, oy] = project(Math.cos(a0) * m.ax * m.dir, Math.sin(a0) * m.ay, m.ang);
+    m.plan = planRounds(S, kind === 'dolphin' ? pod : m.x * 7919 + m.y, (r, h) => {
+      const k = 0.75 + h(1) * 0.4;
+      return { act: kind === 'dolphin' ? pickW(h(2), { leap: 3, roll: 2 }) : pickW(h(2), { fin: 3, deep: 1 }), ax: m.ax * k, ay: m.ay * k, x: m.x + (1 - k) * ox, y: m.y + (1 - k) * oy };
+    }, v => pathOk(orbitPts(v.x, v.y, m.ang, v.ax + m.len * 0.6, v.ay + m.len * 0.2), ok));
   }
   return { marine: list };
 }
@@ -78,14 +98,15 @@ function ballPose(m, u) {
 }
 
 // 色號階段：水下剪影（壓暗兩階）、貼著水面游時的白色水痕
-export function toneMarine(S, { t, idx, put }) {
+export function toneMarine(S, { t, T, idx, put }) {
   const { W, H, water } = S;
   const darken = (x, y) => { if (x >= 0 && y >= 0 && x < W && y < H && water[y * W + x] && idx[y * W + x] <= 6) idx[y * W + x] = Math.max(0, idx[y * W + x] - 2); };
-  for (const m of S.marine) {
+  for (const m0 of S.marine) {
+    const m = live(m0, S, T, m0.off);
     const p = at(m, t), { u, x, y, face, ux, uy } = p;
     if (m.kind === 'whale') { toneWhale(S, m, p, { idx, put }); continue; }
     if (m.ball && ballPose(m, u).rise > 0) continue; // 立在水面上
-    if (m.kind === 'dolphin' && !m.ball && u >= 0.7 && u < 0.85) continue; // 在空中
+    if (m.kind === 'dolphin' && !m.ball && m.act !== 'roll' && u >= 0.7 && u < 0.85) continue; // 在空中
     // 身體：中間粗、頭尾細（從上往下斜看，左右寬度壓扁成一半）；游的時候尾巴左右擺，身體後半段跟著一道波（鯊魚、海豚都是靠尾巴擺動前進）
     const L = m.len, th = Math.max(1, Math.round(L / 11)), beat = m.kind === 'shark' ? 6 : 10;
     const sway = q => Math.round(q * q * Math.sin(phase(t, beat) + m.off - q * 3) * th * 0.9);
@@ -94,22 +115,22 @@ export function toneMarine(S, { t, idx, put }) {
       for (let d = -w; d <= w; d++) darken(Math.round(x + ux * ((L >> 1) - k)), Math.round(y + uy * ((L >> 1) - k) + d + sw)); // 順著前進方向
     }
     for (const d of [-1, 1]) darken(Math.round(x - ux * ((L >> 1) + 1)), Math.round(y - uy * ((L >> 1) + 1) + d * (th + 1) + sway(1))); // 尾鰭分岔
-    const surf = m.kind === 'shark' ? u >= 0.25 && u < 0.75 : !m.ball && u >= 0.55 && u < 0.7;
+    const surf = m.kind === 'shark' ? m.act !== 'deep' && u >= 0.25 && u < 0.75 : !m.ball && u >= 0.55 && u < (m.act === 'roll' ? 0.85 : 0.7);
     if (surf) for (let k = 2; k < L; k += 2) put(Math.round(x - ux * (k + (L >> 2))), Math.round(y - uy * (k + (L >> 2))) - 1 + (k % 4 ? 1 : 0), 9);
   }
 }
 
 // 顏色階段：露出水面的部分
 export { ballPose, uOf };
-export function paintMarine(S, out, { t, pset }) {
+export function paintMarine(S, out, { t, T, pset }) {
   const k = envK(S.C);
   const block = (x, y, z, c) => { for (let a = 0; a < z; a++) for (let b = 0; b < z; b++) pset(x + a, y + b, c); };
   const splash = (x, y, v, z, size = 1) => { // v：0 → 1 水花散開落下（不低於水面）；size：大小倍數
     const n = 3 * size;
     for (let j = -n; j <= n; j++) pset(x + j * z * (1 + v), y - Math.round((1 - (2 * v - 1) ** 2) * 4 * size * z * (1 - Math.abs(j) / (n + 1))), SPRAY);
   };
-  for (const m of S.marine) {
-    const P = at(m, t), { u, x, y, face } = P, z = m.z;
+  for (const m0 of S.marine) {
+    const m = live(m0, S, T, m0.off), P = at(m, t), { u, x, y, face } = P, z = m.z;
     const fin = (fx, h, col) => { for (let r = 0; r < h; r++) for (let c = 0; c <= r; c++) pset(fx - face * c, y - h + r, shade(col, k)); };
 
     if (m.ball) {
@@ -126,7 +147,7 @@ export function paintMarine(S, out, { t, pset }) {
       continue;
     }
     if (m.kind === 'shark') { // 背鰭（高）＋ 尾鰭尖（矮），一起劃開水面
-      if (u >= 0.25 && u < 0.75) { // 背鰭穩穩地切開水面；後面的尾鰭尖跟著尾巴左右甩（每秒約一下）
+      if (m.act !== 'deep' && u >= 0.25 && u < 0.75) { // 背鰭穩穩地切開水面（deep：這一輪整輪待在水下，只看得到影子）；後面的尾鰭尖跟著尾巴左右甩（每秒約一下）
         fin(x, 3 * z + 1, SHARK);
         const tx = x - face * Math.round(m.len * 0.55), h = 2 * z + 1, lean = Math.sin(phase(t, 6) + m.off) * 1.5 * z;
         for (let r = 0; r < h; r++) pset(Math.round(tx + lean * (h - r) / h), y - h + r, shade(SHARK, k));
@@ -136,7 +157,7 @@ export function paintMarine(S, out, { t, pset }) {
     }
     if (m.kind === 'whale') { paintWhale(S, out, m, P, k, t, pset); continue; }
     // 海豚
-    if (u >= 0.55 && u < 0.7) { fin(x, 2 * z + 1, DOLPHIN_C.d); continue; } // 浮上水面：露出背鰭
+    if (u >= 0.55 && u < (m.act === 'roll' ? 0.85 : 0.7)) { fin(x, 2 * z + 1, DOLPHIN_C.d); continue; } // 浮上水面：露出背鰭（roll：這一輪只浮上來換氣，不躍出）
     if (u >= 0.7 && u < 0.85) { // 躍出（porpoising）：低而長的弧線，身體一直順著弧線的切線（頭先出水、頭先入水），入水很順、水花小
       const v = (u - 0.7) / 0.15, H = 5 * z, lift = Math.sin(Math.PI * v) * H, run = TAU * m.ax * 0.15;
       const th = Math.atan(Math.max(-0.7, Math.min(0.7, (H * Math.PI * Math.cos(Math.PI * v)) / run))); // 切線角度（往上為正）
@@ -156,10 +177,11 @@ export function paintMarine(S, out, { t, pset }) {
 
 // 聲音：跟畫面用同一個 u（uOf）。海豚浮上來換氣「噗」一聲短促的噴氣、躍出與入水的水花（入水流線型、比較小聲）
 export function marineSounds(S) {
-  const out = [], cue = (m, u, kind, vol) => out.push({ at: (((u * LOOP - m.off) % LOOP) + LOOP) % LOOP, every: LOOP, kind, vol, x: m.x, y: m.y });
-  for (const m of S.marine) {
-    if (m.kind === 'whale') for (const [u, kind, vol] of whaleSounds(m)) cue(m, u, kind, vol);
-    else if (m.kind === 'dolphin' && !m.ball) { cue(m, 0.56, 'puff', 0.5); cue(m, 0.7, 'splash', 0.45); cue(m, 0.85, 'splash', 0.25); }
+  const out = [];
+  for (const m0 of S.marine) for (let r = 0; r < rounds(S); r++) { // 每一輪照這輪抽到的行為出聲
+    const m = { ...m0, ...m0.plan?.[r] }, cue = (u, kind, vol) => out.push({ ...cueAt(S, r, u * LOOP, m0.off), kind, vol, x: m.x, y: m.y });
+    if (m.kind === 'whale') for (const [u, kind, vol] of whaleSounds(m)) cue(u, kind, vol);
+    else if (m.kind === 'dolphin' && !m.ball) { cue(0.56, 'puff', 0.5); if (m.act !== 'roll') { cue(0.7, 'splash', 0.45); cue(0.85, 'splash', 0.25); } }
   }
   return out;
 }

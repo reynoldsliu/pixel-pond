@@ -4,7 +4,7 @@
 import { hex, shade } from '../../core/color.js';
 import { LOOP } from '../../core/config.js';
 import { TAU, phase } from '../../core/math.js';
-import { heading, project } from './motion.js';
+import { heading, project, planRounds, pickW, live, rounds, cueAt } from './motion.js';
 
 // 圖例：m 主色、s 次色（多半是腹部）、a 點綴色、k 眼睛、b 喙、l 腳；. 透明。全部面向右，錨點在最後一列的中間
 const F = {
@@ -84,23 +84,56 @@ export function buildBirds(G) {
       P: { m: col[0], s: col[1], a: col[2], k: [20, 20, 22], b: A.b || col[2], l: A.l } });
     const b = birds[birds.length - 1];
     b.ang = moveAngle(b, R, G); // 走路、涉水、浮水的方向：可以斜著往遠近走，但整段路線要合理（地上走的不下水、涉水的留在淺水）
+    b.plan = planBird(b, G);
     k++;
   }
   return { birds };
 }
 
+// 每一輪的變化（照現實的頻率）：蒼鷺多半站著慢慢走、偶爾出手啄魚；翠鳥多半停著看、有時俯衝；鸕鷀浮著或潛水；
+// 麻雀、烏鴉跳一跳或停下來啄；方向左右、遠近可以鏡像，走多遠也不一定（0.6–1.3 倍）；鳴叫也是有一陣沒一陣。
+// 換了之後路線仍要合理（fits）：地上走的不下水、涉水的留在淺水、翠鳥要衝進水裡
+const SWAP = { heron: { wade: 3, strike: 2 }, kingfisher: { perch: 3, dive: 2 }, cormorant: { float: 2, dive: 2 }, sparrow: { hop: 1, peck: 1 }, crow: { hop: 1, peck: 1 } };
+const STILL = ['soar', 'glide', 'skim', 'run', 'stand', 'perch'];
+function planBird(b, G) {
+  const { W, s, water } = G, swap = SWAP[b.type] && b.act in SWAP[b.type] ? SWAP[b.type] : null;
+  return planRounds(G, b.x * 7919 + b.y * 31 + 5, (r, h) => {
+    const v = { quiet: h(1) < 0.35, act: swap ? pickW(h(2), swap) : b.act };
+    if (b.type === 'kingfisher') return { ...v, dir: h(3) < 0.5 ? 1 : -1 }; // 翠鳥：往左或往右衝
+    if (STILL.includes(v.act)) return v;
+    return { ...v, dir: h(3) < 0.5 ? 1 : -1, ang: h(4) < 0.5 ? b.ang : -b.ang, k: (b.k ?? 1) * (0.6 + h(5) * 0.7) };
+  }, v => {
+    if (b.type === 'kingfisher') { if (v.act !== 'dive') return true; const x = Math.round(b.x + v.dir * 10 * s), y = Math.round(b.y + 4 * s); return x >= 0 && x < W && !!water[y * W + x]; }
+    if (v.ang === undefined) return true;
+    if (v.act === 'strike') { // 啄魚要面向水：走兩步之後，喙前方那一點在水裡
+      const [dx, dy] = project(v.dir * 2 * 1.2 * s * v.k, 0, v.ang), c = Math.cos(v.ang) * v.dir, f = Math.abs(c) < 0.05 ? v.dir : c > 0 ? 1 : -1;
+      const X = Math.round(b.x + dx + f * 6 * s), Y = Math.round(b.y + dy);
+      if (X < 0 || X >= W || !water[Y * W + X]) return false;
+    }
+    return fits(b, v.ang, reachOf(v.act, b.range * v.k, s * v.k), v.act, G);
+  });
+}
+
 // 方向（地面上的角度，離水平最多 60°）：路線終點要符合這個動作的地方，不行就反過來、再不行就水平
 const WALK = ['hop', 'peck', 'waddle'], WADE = ['wade', 'strike'], SWIM = ['float', 'dive'];
-function moveAngle(b, R, { W, H, s, water, distW, depth }) {
-  const ang = heading(R, 60);
-  const reach = WALK.includes(b.act) ? b.range : WADE.includes(b.act) ? 3 * s : SWIM.includes(b.act) ? 6 * s : 0;
-  if (!reach) return 0;
-  const good = a => [-1, 1].every(q => {
+const reachOf = (act, range, s) => (WALK.includes(act) ? range : WADE.includes(act) ? 3 * s : SWIM.includes(act) ? 6 * s : 0);
+// 沿 a 方向往前、往後各走 reach，兩端都要是這個動作該在的地方
+function fits(b, a, reach, act, { W, H, s, water, distW, depth }) {
+  return [-1, 1].every(q => {
     const [dx, dy] = project(reach * q, 0, a), X = Math.round(b.x + dx), Y = Math.round(b.y + dy), i = Y * W + X;
     if (X < 0 || Y < 0 || X >= W || Y >= H) return false;
-    return WALK.includes(b.act) ? !water[i] : WADE.includes(b.act) ? water[i] && distW[i] <= 4 * s : water[i] && depth[i] >= 3 * s;
+    return WALK.includes(act) ? !water[i] : WADE.includes(act) ? water[i] && distW[i] <= 4 * s : water[i] && depth[i] >= 3 * s;
   });
-  return [ang, ang + Math.PI, 0].find(good) ?? 0;
+}
+function moveAngle(b, R, G) {
+  const ang = heading(R, 60), reach = reachOf(b.act, b.range, G.s);
+  if (!reach) return 0;
+  for (let k = 1; k > 0.2; k *= 0.7) { // 哪個方向都放不下就走短一點（k 縮小步幅）
+    const a = [ang, ang + Math.PI, 0].find(a => fits(b, a, reach * k, b.act, G));
+    if (a !== undefined) { if (k < 1) b.k = k; return a; }
+  }
+  b.k = 0; // 真的沒地方走：站在原地
+  return 0;
 }
 const along = (b, d) => project(d, 0, b.ang || 0); // 沿 b 的方向走 d px 的畫面位移
 const faceAlong = (b, sign) => { const c = Math.cos(b.ang || 0) * sign; return Math.abs(c) < 0.05 ? b.dir : c > 0 ? 1 : -1; };
@@ -115,7 +148,7 @@ function poseAt(S, b, t, time) {
   let x = b.x, y = b.y, face = b.dir, frame = 'perch', ring = null, hide = false;
   switch (b.act) {
     case 'hop': case 'peck': case 'waddle': { // 跳 3 下、停下來啄、再跳回來
-      const N = 6, h = Math.floor(u * N), f = u * N - h, st = k => (k <= N / 2 ? k : N - k), step = b.range / (N / 2);
+      const N = 6, h = Math.floor(u * N), f = u * N - h, st = k => (k <= N / 2 ? k : N - k), step = b.range * (b.k ?? 1) / (N / 2);
       const k0 = st(h), k1 = st(h + 1), mv = Math.min(1, f / 0.35), [dx, dy] = along(b, b.dir * step * (k0 + (k1 - k0) * mv));
       x = b.x + dx; y = b.y + dy; // 沿方向跳過去再跳回來（可以斜著往遠近跳）
       face = faceAlong(b, (k1 - k0 || 1) * b.dir);
@@ -127,7 +160,7 @@ function poseAt(S, b, t, time) {
     }
     case 'wade': case 'strike': { // 蒼鷺：大部分時間一動不動地站著盯水面；慢慢跨幾步（一步一停）；strike 看到魚就縮頸、閃電般啄下去、仰頭吞
       const steps = b.act === 'wade' ? [[0.1, 0.18], [0.3, 0.38], [0.6, 0.68], [0.8, 0.88]] : [[0.3, 0.38], [0.42, 0.5], [0.88, 0.94], [0.94, 1]];
-      const out = 2, stride = (b.act === 'wade' ? 1.6 : 1.2) * s;
+      const out = 2, stride = (b.act === 'wade' ? 1.6 : 1.2) * s * (b.k ?? 1);
       let k = 0, f = 0;
       for (const [a0, a1] of steps) { if (u >= a1) k++; else if (u >= a0) { f = (u - a0) / (a1 - a0); break; } }
       const n = Math.min(k, out) - Math.max(0, k - out) + (k < out ? f : -f), back = k > out || (k === out && f > 0); // 先往前 out 步、再走回來（開始往回走才轉身）
@@ -149,7 +182,7 @@ function poseAt(S, b, t, time) {
       if (b.type === 'kingfisher') break; // 翠鳥的俯衝在下面
       // 鸕鷀潛水：一段時間不見，再從旁邊冒出來
       const gone = inWin(u, 0.35, 0.7);
-      hide = gone; if (u >= 0.7) { const [dx, dy] = along(b, b.dir * 6 * s); x = b.x + dx; y = b.y + dy; } // 從潛下去的地方往前一段才冒出來
+      hide = gone; if (u >= 0.7) { const back = u < 0.8 ? 1 : (1 + Math.cos(Math.PI * (u - 0.8) / 0.2)) / 2, [dx, dy] = along(b, b.dir * 6 * s * (b.k ?? 1) * back); x = b.x + dx; y = b.y + dy; } // 從潛下去的地方往前一段才冒出來，再慢慢划回原處（循環接得起來）
       frame = 'cormorant';
       if (inWin(u, 0.35, 0.45)) ring = { x: b.x, y, r: 1 + (u - 0.35) * 30 * s };
       if (inWin(u, 0.7, 0.8)) ring = { x, y, r: 1 + (u - 0.7) * 30 * s };
@@ -204,19 +237,19 @@ function poseAt(S, b, t, time) {
 }
 
 // 色號階段：水面漣漪（涉水、潛水、啄魚、燕子點水）
-export function toneBirds(S, { t, time, put }) {
+export function toneBirds(S, { t, T, time, put }) {
   if (!S.birds) return;
   for (const b of S.birds) {
-    const { ring } = poseAt(S, b, t, time);
+    const { ring } = poseAt(S, live(b, S, T, b.ph / TAU * LOOP / b.cycles), t, time);
     if (!ring) continue;
     for (let a = 0; a < TAU; a += 0.35) put(Math.round(ring.x + Math.cos(a) * ring.r), Math.round(ring.y + Math.sin(a) * ring.r * 0.4), 5);
   }
 }
 
-export function paintBirds(S, out, { t, time, pset }) {
+export function paintBirds(S, out, { t, T, time, pset }) {
   if (!S.birds) return;
-  for (const b of S.birds) {
-    const p = poseAt(S, b, t, time);
+  for (const b0 of S.birds) {
+    const b = live(b0, S, T, b0.ph / TAU * LOOP / b0.cycles), p = poseAt(S, b, t, time);
     if (p.hide) continue;
     const rows = F[p.frame], h = rows.length, cx = (rows[0].length / 2) | 0;
     rows.forEach((row, r) => [...row].forEach((ch, c) => {
@@ -238,10 +271,11 @@ const BIRD_CALLS = {
 };
 export function birdSounds(S) {
   const out = [];
-  for (const b of S.birds || []) {
-    const every = LOOP / b.cycles, cue = (u, kind, vol) => out.push({ at: (((u - b.ph / TAU) % 1) + 1) % 1 * every, every, kind, vol, x: b.x, y: b.y });
+  for (const b0 of S.birds || []) for (let r = 0; r < rounds(S); r++) for (let n = 0; n < b0.cycles; n++) { // 每一輪照這輪抽到的行為；一輪裡同樣的動作做 cycles 次
+    const b = { ...b0, ...b0.plan?.[r] }, every = LOOP / b.cycles, off = b0.ph / TAU * every;
+    const cue = (u, kind, vol) => out.push({ ...cueAt(S, r, (n + u) * every, off), kind, vol, x: b.x, y: b.y });
     if (b.act === 'glide' || b.act === 'skim') continue; // 飛越畫面、貼水飛的不出聲
-    for (const c of BIRD_CALLS[b.type] || []) cue(...c);
+    if (!b.quiet) for (const c of BIRD_CALLS[b.type] || []) cue(...c);
     if (b.act === 'strike') cue(0.62, 'splash', 0.3);
     if (b.act === 'wade' || b.act === 'strike') for (const u of b.act === 'wade' ? [0.1, 0.3, 0.6, 0.8] : [0.3, 0.42, 0.88, 0.94]) cue(u, 'step', 0.12); // 腳放進水裡
     if (b.act === 'dive' && b.type === 'kingfisher') cue(0.6, 'plop', 0.4);

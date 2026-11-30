@@ -170,7 +170,7 @@ assert.strictEqual(buildScene(DEFAULTS, 160, 90).period, SKY_LOOP);
     [{ ...DEFAULTS, horizon: 0, seed: 3, ...PALETTES.night, palette: 'night' }, 240],
     [{ ...DEFAULTS, steps: '135', seed: 99 }, 320],
   ];
-  const want = ['1933e9623b1e',  '3c49a7c6c504',  '347a857f0996',  '1c68603ff986'];
+  const want = ['0e07e6eb2bbd', '77763ff517c3', 'd48c956010c3', '08c6afbb6c8d'];
   const got = cases.map(([cfg, W]) => {
     const H = Math.round(W * 9 / 16), S = buildScene(cfg, W, H), o = new Uint8ClampedArray(W * H * 4), h = createHash('sha1');
     for (const t of [0, 0.37, 1.9, 3.3, 4.7, 17.2, 41]) { renderFrame(S, o, t); h.update(o); }
@@ -530,3 +530,59 @@ console.log('sound ok');
   assert.deepStrictEqual(sceneSounds(null), []);
 }
 console.log('sound events ok');
+
+// 每一輪不一樣：第 0 輪是原本的樣子；行為照現實的頻率抽（鯨魚淺潛換氣 > 舉尾深潛 > 拍尾）；方向會鏡像、距離會變，但路線仍合理；
+// 一個完整週期後畫面完全接回去；聲音跟著每輪抽到的行為
+{
+  const { rounds, roundOf, pickW, project } = await import('./src/scenes/pond/motion.js'), { sceneSounds } = await import('./src/index.js');
+  assert.strictEqual(pickW(0, { a: 1, b: 3 }), 'a'); assert.strictEqual(pickW(0.5, { a: 1, b: 3 }), 'b'); assert.strictEqual(pickW(0.3, { a: 0, b: 1 }), 'b');
+  const count = { breathe: 0, dive: 0, lobtail: 0 };
+  for (let seed = 1; seed <= 80; seed++) {
+    const S = buildScene({ ...DEFAULTS, habitat: 'ocean', seed }, 320, 180), m = S.marine.find(m => m.kind === 'whale');
+    if (!m) continue;
+    assert.strictEqual(rounds(S), 12); assert.deepStrictEqual(m.plan[0], {}, 'round 0 is the original behavior');
+    for (const v of m.plan.slice(1)) count[v.act || m.act]++;
+    const ev = sceneSounds(S), lob = m.plan.filter((v, r) => (v.act || m.act) === 'lobtail').length;
+    assert.strictEqual(ev.filter(e => e.kind === 'blow').length, 12, 'one blow every surfacing');
+    assert.strictEqual(ev.filter(e => e.kind === 'slam').length, lob * 2, 'slams only in lobtailing rounds');
+  }
+  assert(count.breathe > count.dive && count.dive > count.lobtail && count.lobtail > 0, 'shallow breaths are most common, lobtailing the rarest: ' + JSON.stringify(count));
+  let flips = 0;
+  for (let seed = 1; seed <= 30; seed++) {
+    const cfg = { ...DEFAULTS, seed, fauna: 3, birds: 3 }, S = buildScene(cfg, 320, 180), { W, water, s } = S;
+    const isWater = (x, y) => !!water[Math.round(y) * W + Math.round(x)];
+    for (const d of S.ducks) for (const v of d.plan) { // 鴨子每一輪的路線兩端都在水裡
+      const ang = v.ang ?? d.ang, ax = v.ax ?? d.ax;
+      for (const q of [-1, 1]) { const [dx, dy] = project(q * ax, 0, ang); assert(isWater(d.x + dx, d.y + dy), 'duck stays on the water every round'); }
+      if ((v.dir ?? d.dir) !== d.dir) flips++;
+    }
+    for (const b of S.birds) if (['hop', 'peck'].includes(b.act)) for (const v of b.plan) { // 地上跳的鳥每一輪都不下水
+      const ang = v.ang ?? b.ang, reach = b.range * (v.k ?? b.k ?? 1);
+      for (const q of [-1, 1]) { const [dx, dy] = project(q * reach, 0, ang); assert(!isWater(b.x + dx, b.y + dy), 'walking birds stay on land every round'); }
+    }
+    if (seed <= 3) for (const t of [0.3, 2.2, 4.1]) assert.strictEqual(diff(frame(cfg, t).out, frame(cfg, t + SKY_LOOP).out), 0, `seamless over the full period (seed ${seed})`);
+  }
+  assert(flips > 0, 'ducks sometimes paddle the other way');
+  assert.strictEqual(roundOf({ period: SKY_LOOP }, 59.99), 11); assert.strictEqual(roundOf({ period: SKY_LOOP }, 3, 2.5), 1);
+}
+console.log('rounds ok');
+
+// 主題音效：萬聖節蝙蝠吱吱、鬼魂嗚嗚；聖誕雪橇鈴鐺跟著雪橇移動、聖誕老人呵呵呵；夜裡有蟲鳴，下雪時安靜；每個事件都標了音量分組
+{
+  const { sceneSounds } = await import('./src/index.js'), { soundscape } = await import('./src/audio/soundscape.js');
+  const kinds = cfg => sceneSounds(buildScene(cfg, 320, 180));
+  const hw = kinds({ ...DEFAULTS, theme: 'halloween', ...PALETTES.night, horizon: 0.3 });
+  assert(hw.some(e => e.kind === 'squeak') && hw.some(e => e.kind === 'moan'), 'Halloween squeaks and moans');
+  let sleigh = false, santa = false;
+  for (let seed = 1; seed <= 20 && !(sleigh && santa); seed++) {
+    const ev = kinds({ ...DEFAULTS, theme: 'xmas', seed, horizon: 0.3 }), j = ev.filter(e => e.kind === 'jingle');
+    if (j.length) { sleigh = true; assert(j.every((e, i) => !i || e.x < j[i - 1].x), 'sleigh bells move with the sleigh'); }
+    if (ev.some(e => e.kind === 'ho')) santa = true;
+  }
+  assert(sleigh && santa, 'sleigh bells and Santa');
+  for (const e of [...hw, ...kinds({ ...DEFAULTS, fauna: 3, birds: 3 })]) assert(['ambient', 'animals', 'birds', 'theme'].includes(e.group), 'every sound has a mix group');
+  const night = soundscape(buildScene({ ...DEFAULTS, ...PALETTES.night, palette: 'night' }, 160, 90)), day = soundscape(buildScene({ ...DEFAULTS, ...PALETTES.day, palette: 'day' }, 160, 90));
+  assert(night.crickets > 0 && day.crickets === 0, 'insects sing at night');
+  assert(soundscape(buildScene({ ...DEFAULTS, theme: 'snow' }, 160, 90)).water < soundscape(buildScene(DEFAULTS, 160, 90)).water, 'snow hushes the pond');
+}
+console.log('theme sounds ok');

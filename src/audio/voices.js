@@ -85,6 +85,28 @@ const VOICES = {
     chain(O(c, 'sine', 70, 35, w, 0.6), env(c, w, g * 0.8, 0.004, 0.6), out);
     for (let k = 0; k < 10; k++) { const t = w + 0.25 + Math.random() * 0.9; chain(N(c, z.white, t, 0.04), F(c, 'highpass', 2500), env(c, t, g * 0.25, 0.001, 0.03), out); }
   },
+  // 蝙蝠：人聽得到的社交叫聲，很短、很高的「吱」（回聲定位大多是超音波，聽不到）
+  squeak(c, out, z, w, g) { chain(O(c, 'sine', 7200, 6000, w, 0.03), env(c, w, g, 0.002, 0.03), out); },
+  // 鬼：「嗚——」低沉的正弦慢慢滑上去再滑下來，帶顫音（卡通裡的鬼叫，不嚇人）
+  moan(c, out, z, w, g, dur = 1.6) {
+    const o = new OscillatorNode(c, { type: 'triangle', frequency: 260 }), vib = O(c, 'sine', 5, 5, w, dur);
+    o.frequency.setValueAtTime(260, w); o.frequency.linearRampToValueAtTime(390, w + dur * 0.45); o.frequency.linearRampToValueAtTime(220, w + dur);
+    chain(vib, new GainNode(c, { gain: 9 }), o.frequency);
+    o.start(w); o.stop(w + dur + 0.05);
+    chain(o, F(c, 'lowpass', 1200), env(c, w, g * 0.9, dur * 0.3, dur * 0.7), out);
+  },
+  // 雪橇鈴鐺：幾個不成整數倍的高頻泛音（金屬聲），很快衰減；每次隨機挑一組音高，一串聽起來像叮叮噹噹
+  jingle(c, out, z, w, g) {
+    const f0 = 2400 + Math.random() * 900;
+    for (const [m, a] of [[1, 1], [2.76, 0.5], [5.4, 0.25]]) chain(O(c, 'sine', f0 * m, f0 * m, w, 0.25), env(c, w, g * a * 0.5, 0.002, 0.22), out);
+    chain(N(c, z.white, w, 0.06), F(c, 'highpass', 5000), env(c, w, g * 0.3, 0.001, 0.04), out);
+  },
+  // 聖誕老人「呵」：低沉的聲帶振動（鋸齒波）經過「o」的兩個共振峰，音高往下掉
+  ho(c, out, z, w, g) {
+    const o = O(c, 'sawtooth', 130, 95, w, 0.28);
+    for (const [f, q, a] of [[480, 6, 1], [850, 8, 0.5]]) chain(o, F(c, 'bandpass', f, q), env(c, w, g * a * 2.2, 0.03, 0.26), out);
+    chain(N(c, z.white, w, 0.08), F(c, 'bandpass', 1200, 1), env(c, w, g * 0.3, 0.005, 0.06), out); // 開頭的「h」氣音
+  },
 };
 export const KINDS = Object.keys(VOICES);
 
