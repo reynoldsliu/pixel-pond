@@ -534,7 +534,7 @@ console.log('sound events ok');
 // 每一輪不一樣：第 0 輪是原本的樣子；行為照現實的頻率抽（鯨魚淺潛換氣 > 舉尾深潛 > 拍尾）；方向會鏡像、距離會變，但路線仍合理；
 // 一個完整週期後畫面完全接回去；聲音跟著每輪抽到的行為
 {
-  const { rounds, roundOf, pickW, project } = await import('./src/scenes/pond/motion.js'), { sceneSounds } = await import('./src/index.js');
+  const { rounds, roundOf, pickW, project } = await import('./src/scenes/pond/motion.js'), { sceneSounds } = await import('./src/index.js'), { SLAMS } = await import('./src/scenes/pond/whale.js');
   assert.strictEqual(pickW(0, { a: 1, b: 3 }), 'a'); assert.strictEqual(pickW(0.5, { a: 1, b: 3 }), 'b'); assert.strictEqual(pickW(0.3, { a: 0, b: 1 }), 'b');
   const count = { breathe: 0, dive: 0, lobtail: 0 };
   for (let seed = 1; seed <= 80; seed++) {
@@ -544,7 +544,7 @@ console.log('sound events ok');
     for (const v of m.plan.slice(1)) count[v.act || m.act]++;
     const ev = sceneSounds(S), lob = m.plan.filter((v, r) => (v.act || m.act) === 'lobtail').length;
     assert.strictEqual(ev.filter(e => e.kind === 'blow').length, 12, 'one blow every surfacing');
-    assert.strictEqual(ev.filter(e => e.kind === 'slam').length, lob * 2, 'slams only in lobtailing rounds');
+    assert.strictEqual(ev.filter(e => e.kind === 'slam').length, lob * SLAMS.length, 'one slam per lobtailing round');
   }
   assert(count.breathe > count.dive && count.dive > count.lobtail && count.lobtail > 0, 'shallow breaths are most common, lobtailing the rarest: ' + JSON.stringify(count));
   let flips = 0;
