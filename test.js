@@ -617,3 +617,13 @@ console.log('video sound ok');
   assert.deepStrictEqual(placeSounds(null), []);
 }
 console.log('place sounds ok');
+// 有地點時，場景主題（配色）與自己調的顏色要贏過地點推出的配色；沒動過的顏色才跟著地點
+{
+  const { deriveConfig } = await import('./src/ui/realworld.js');
+  const at = { ...DEFAULTS, lat: 25, lon: 121.5, kp: 'Cfa' };
+  assert.equal(deriveConfig({ ...at, ...PALETTES.night, palette: 'night' }).sky, PALETTES.night.sky, 'palette ignored with a place');
+  assert.equal(deriveConfig({ ...at, grass: '#123456' }).grass, '#123456', 'custom color ignored with a place');
+  const eco = ecology.ecoPalette(deriveConfig(at).eco, ecology.sunElevation(new Date(), 25, 121.5));
+  assert.equal(deriveConfig(at).deep, eco.deep, 'default colors should follow the place');
+  console.log('place palette ok');
+}

@@ -1,7 +1,7 @@
 // 現實同步：免費、免金鑰、支援 CORS 的公開 API。只有使用者按按鈕（或開了「即時同步」）時才連線。
 //   Open-Meteo：天氣、海拔、時區（forecast）、去年逐日氣溫與雨量 → 柯本氣候（archive）、地名搜尋（geocoding）
 //   GBIF：某物種在某地 100 km 內的實際觀察紀錄筆數
-import { ecology } from '../index.js';
+import { ecology, DEFAULTS } from '../index.js';
 
 const json = url => fetch(url).then(r => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))));
 const q = o => new URLSearchParams(o).toString();
@@ -60,7 +60,10 @@ export function deriveConfig(cfg, w) {
   if (cfg.lat === '') return cfg;
   const now = localTime(cfg, w), month = cfg.month || now.getUTCMonth() + 1;
   const eco = ecology.ecosystem({ ...cfg, month });
-  const d = { ...cfg, ...ecology.ecoPalette(eco, ecology.sunElevation(new Date(), +cfg.lat, +cfg.lon)), month, eco };
+  // 地點的配色只補「沒動過」的顏色：選了場景主題或自己調過的顏色要留著，不然有地點時場景主題整個沒作用
+  const P = ecology.ecoPalette(eco, ecology.sunElevation(new Date(), +cfg.lat, +cfg.lon));
+  const d = { ...cfg, month, eco };
+  for (const k in P) if (cfg[k] === DEFAULTS[k]) d[k] = P[k];
   if (cfg.live && w) Object.assign(d, weatherEffect(w), { wxLive: wxKind(w.code) });
   return d;
 }

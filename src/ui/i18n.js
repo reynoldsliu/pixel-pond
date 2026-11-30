@@ -79,8 +79,8 @@ const EN = {
   '即時同步天氣（每 10 分鐘；下雨有漣漪、風大樹會搖）': 'Live weather sync (every 10 min; rain makes ripples, wind sways trees)',
   '用 GBIF 確認附近真的有': 'Verify with GBIF records nearby',
   '取消地點': 'Clear place',
-  '選了地點後，物種、季節、配色（含清晨／黃昏／夜晚）都依當地決定。資料來自 Open-Meteo 與 GBIF，只在按按鈕或開即時同步時連線；位置只取到小數一位（約 10 公里）。':
-    'Once a place is set, species, season and colors (including dawn, dusk and night) follow that place. Data comes from Open-Meteo and GBIF, fetched only when you press a button or turn on live sync; your location is rounded to one decimal (about 10 km).',
+  '選了地點後，物種、季節、配色（含清晨／黃昏／夜晚）都依當地決定；另選了場景主題就照你選的配色。資料來自 Open-Meteo 與 GBIF，只在按按鈕或開即時同步時連線；位置只取到小數一位（約 10 公里）。':
+    'Once a place is set, species, season and colors (including dawn, dusk and night) follow that place; picking a scene theme keeps its colors. Data comes from Open-Meteo and GBIF, fetched only when you press a button or turn on live sync; your location is rounded to one decimal (about 10 km).',
   '水面與動態': 'Water & motion',
   '六步打磨（關掉看差別）': 'Six polish steps (toggle to compare)',
   '對照：原始貼圖 ↔ 六步完成': 'Compare: raw tiles ↔ all six steps',
