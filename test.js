@@ -595,3 +595,25 @@ console.log('theme sounds ok');
   assert(PREROLL >= 2, 'pre-roll covers the longest sound tail');
 }
 console.log('video sound ok');
+
+// 依地點換聲音（第四階段）：熱帶白天有蟬、夜晚有樹蛙；溫帶海洋性氣候（夏天不熱）沒有蟬；冬天沒有蟲和蛙；寒帶風大；
+// 海岸白天有遠處的海鷗；有樹的溫帶夜晚有貓頭鷹（歐亞灰林鴞、美洲大角鴞叫法不同）
+{
+  const { soundscape, placeSounds } = await import('./src/audio/soundscape.js'), { KINDS } = await import('./src/audio/voices.js');
+  const at = (place, extra = {}) => buildScene({ ...DEFAULTS, ...place, ...extra }, 320, 180);
+  const day = { ...PALETTES.day, palette: 'day' }, night = { ...PALETTES.night, palette: 'night' };
+  const sg = { lat: 1.3, lon: 103.8, kp: 'Af', elev: 10, month: 7 }, tpe = { lat: 25, lon: 121.5, kp: 'Cfa', elev: 10, month: 7 }, de = { lat: 48, lon: 11, kp: 'Cfb', elev: 500, month: 7 };
+  assert(soundscape(at(sg, day)).cicadas > 0 && soundscape(at(sg, night)).peepers > 0 && soundscape(at(sg, night)).frogs === 0, 'tropics: cicadas by day, tree frogs by night');
+  assert(soundscape(at(tpe, day)).cicadas > 0 && soundscape(at(de, day)).cicadas === 0, 'cicadas only where summers are hot');
+  assert(soundscape(at(de, night)).crickets > 0 && soundscape(at(de, day)).crickets === 0, 'crickets at night');
+  const winter = soundscape(at({ ...de, month: 1 }, night));
+  assert(winter.crickets === 0 && winter.frogs === 0, 'no insects or frogs in winter');
+  assert(soundscape(at({ lat: 70, lon: 25, kp: 'ET', elev: 50, month: 7 }, day)).wind > soundscape(at(de, day)).wind, 'polar wind');
+  assert(placeSounds(at(de, { ...day, habitat: 'coast' })).some(e => e.kind === 'gull'), 'gulls along the coast by day');
+  assert(!placeSounds(at(de, { ...night, habitat: 'coast' })).some(e => e.kind === 'gull'), 'no gulls at night');
+  const owl = place => placeSounds(at(place, night)).filter(e => e.kind === 'hoot').length;
+  assert(owl(de) > 0 && owl(de) % 4 === 0 && owl({ lat: 42, lon: -72, kp: 'Dfa', elev: 100, month: 7 }) % 5 === 0, 'tawny owl in Eurasia, great horned owl in the Americas');
+  for (const e of placeSounds(at(de, night))) assert(KINDS.includes(e.kind) && e.at >= 0 && e.at < e.every && e.group === 'ambient', 'place sounds are scheduled ambient events');
+  assert.deepStrictEqual(placeSounds(null), []);
+}
+console.log('place sounds ok');

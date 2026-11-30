@@ -85,6 +85,11 @@ const VOICES = {
     chain(O(c, 'sine', 70, 35, w, 0.6), env(c, w, g * 0.8, 0.004, 0.6), out);
     for (let k = 0; k < 10; k++) { const t = w + 0.25 + Math.random() * 0.9; chain(N(c, z.white, t, 0.04), F(c, 'highpass', 2500), env(c, t, g * 0.25, 0.001, 0.03), out); }
   },
+  // 貓頭鷹「呼——」：柔和的低音（正弦 + 一點氣音），尾巴往下掉；dur 決定長短
+  hoot(c, out, z, w, g, dur = 0.4) {
+    chain(O(c, 'sine', 430, 360, w, dur), F(c, 'lowpass', 900), env(c, w, g * 1.4, Math.min(0.08, dur * 0.3), dur), out);
+    chain(N(c, z.brown, w, dur + 0.2), F(c, 'bandpass', 420, 3), env(c, w, g * 0.25, 0.05, dur), out);
+  },
   // 蝙蝠：人聽得到的社交叫聲，很短、很高的「吱」（回聲定位大多是超音波，聽不到）
   squeak(c, out, z, w, g) { chain(O(c, 'sine', 7200, 6000, w, 0.03), env(c, w, g, 0.002, 0.03), out); },
   // 鬼：「嗚——」低沉的正弦慢慢滑上去再滑下來，帶顫音（卡通裡的鬼叫，不嚇人）

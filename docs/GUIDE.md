@@ -172,7 +172,13 @@ cfg（網址 hash 解出來的設定）
   `captureStream`；格式用 `videoTypes(true)`（Safari mp4 + AAC、Chrome／Firefox webm + Opus）。聲音本來沒在跑時先跑 `PREROLL`
   （2.5 秒），讓底音淡入、循環前一刻的事件聲尾巴排好，影片接回開頭時聽起來一樣。`recordAudio` 要在點擊裡、第一個 `await` 之前呼叫，
   瀏覽器才讓聲音啟動。勾選「影片含聲音」存在 `local 'recAudio'`。
-- **後續階段**：4. 依地點換聲音（海鳥群、城市遠方、熱帶的蛙與蟲）。
+- **第四階段：依地點換聲音**。`whereOf(S)` 從 `S.eco`（柯本氣候 `kp`／`group`、生物地理區 `realm`、季節、當地蛙類與樹）
+  和天色（夜晚／黃昏／白天）整理出地點條件；`soundscape(S)` 決定看不到的底音層：蟋蟀、蟬（熱帶全年或夏季炎熱的 Cfa／Cwa／Csa…）、
+  溫帶蛙群、熱帶樹蛙，寒帶與乾燥氣候風大；`placeSounds(S)` 排看不到的事件：海岸白天遠處的海鷗、溫帶有樹的夜晚有貓頭鷹
+  （歐亞灰林鴞、美洲大角鴞，叫法不同）。這些都歸在 `ambient` 組，位置放在遠處（畫面上方）。
+  新增一種地點聲音：條件寫進 `whereOf`／`soundscape`／`placeSounds`，合成寫進 `ui/audio.js`（持續的層）或 `voices.js`（事件），
+  test.js 的 `place sounds ok` 加一個地點的檢查，BEHAVIOR.md 記下現實依據。
+- **後續**：城市遠方的車聲、季節性的鳥類黎明合唱、依物種換蛙叫與鳥叫。
 
 ## 11. UI
 

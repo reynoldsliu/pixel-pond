@@ -7,7 +7,7 @@
 //   面板「聲音」區：主音量 + 四組分開調（環境、動物、鳥、節日與營火），每組是一條混音匯流排（GainNode）。
 //   換場景時各層音量慢慢滑到新的值；分頁看不見時暫停（省電）；桌布模式不出聲。
 //   海浪的一推一退對準畫面上的浪（同一個時鐘：performance.now）。
-import { soundscape, CRASH, upcoming, placeOf, PREROLL } from '../audio/soundscape.js';
+import { soundscape, placeSounds, CRASH, upcoming, placeOf, PREROLL } from '../audio/soundscape.js';
 import { play } from '../audio/voices.js';
 import { sceneSounds } from '../index.js';
 import { local } from './dom.js';
@@ -66,6 +66,25 @@ export class Soundscape { // ctx 可換成 OfflineAudioContext（離線算出聲
         carrier.start();
       }
       this.levels.crickets = level; }
+    // 蟬：寬頻的嘶嘶聲（6 kHz 附近）被腹部的鳴膜以 ~140 Hz 快速振動，一大群的音量慢慢起伏（約 12 秒一波）
+    { const f = new BiquadFilterNode(ctx, { type: 'bandpass', frequency: 6000, Q: 3 }), am = new GainNode(ctx, { gain: 0.5 }), m = new GainNode(ctx, { gain: 0.6 });
+      lfo(140, 0.5, am.gain); lfo(0.08, 0.35, m.gain); this.levels.cicadas = layer(src(white), f, am, m); }
+    // 蛙群（溫帶）：低沉的鋸齒波經過鼻音的共振，被 20 Hz 切成顆粒、再被 0.6–0.9 Hz 分成一聲聲「呱」，三隻此起彼落
+    // 樹蛙（熱帶）：高音的正弦短促「唧」，很多隻、節奏各自不同
+    const chorus = (key, voices, type, filt) => {
+      const level = new GainNode(ctx, { gain: 0 });
+      level.connect(this.bus.ambient);
+      for (const [hz, rate, call, amp] of voices) {
+        const o = new OscillatorNode(ctx, { type, frequency: hz }), pulse = new GainNode(ctx, { gain: 0.5 }), gate = new GainNode(ctx, { gain: 0.5 });
+        const sq = f => { const s = new OscillatorNode(ctx, { type: 'square', frequency: f }), g = new GainNode(ctx, { gain: 0.5 }); s.connect(g); s.start(); return g; };
+        sq(rate).connect(pulse.gain); sq(call).connect(gate.gain);
+        o.connect(filt()).connect(pulse).connect(gate).connect(new GainNode(ctx, { gain: amp })).connect(level);
+        o.start();
+      }
+      this.levels[key] = level;
+    };
+    chorus('frogs', [[110, 20, 0.6, 0.35], [140, 24, 0.85, 0.25], [95, 18, 0.45, 0.3]], 'sawtooth', () => new BiquadFilterNode(ctx, { type: 'bandpass', frequency: 700, Q: 2 }));
+    chorus('peepers', [[2800, 40, 1.7, 0.08], [3100, 46, 2.3, 0.07], [2500, 36, 1.3, 0.07], [3400, 50, 2.9, 0.05]], 'sine', () => new BiquadFilterNode(ctx, { type: 'highpass', frequency: 1500 }));
   }
 
   // 音量：mix = { volume, ambient, animals, birds, theme }（0–1）
@@ -98,9 +117,9 @@ export class Soundscape { // ctx 可換成 OfflineAudioContext（離線算出聲
 
   apply(scene, resync = false) { // resync：暫停過之後音訊時鐘停了，浪要重新對齊
     if (resync) { this.surf.period = 0; this.done = null; }
-    this.scene = scene; this.events = sceneSounds(scene);
+    this.scene = scene; this.events = [...sceneSounds(scene), ...placeSounds(scene)];
     const L = soundscape(scene), now = this.ctx.currentTime;
-    for (const k of ['water', 'waves', 'wind', 'rain', 'crickets']) this.levels[k].gain.setTargetAtTime(L[k], now, 0.8);
+    for (const k in this.levels) this.levels[k].gain.setTargetAtTime(L[k] || 0, now, 0.8);
     this.#syncSurf(L.surf);
   }
 
