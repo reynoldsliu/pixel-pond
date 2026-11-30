@@ -199,3 +199,9 @@ tools/frames.js 把動畫逐格放大排成 PNG（`npm run frames -- out.png '<J
 - **配色**：在 [src/core/config.js](src/core/config.js) 的 `PALETTES` 加一組即可出現在選單。
 
 後續規劃見 [docs/ROADMAP.md](docs/ROADMAP.md)。
+
+## 參考來源
+
+- 水面動畫的六步作法、色階數值與「只換色號不混色」「5 秒整數圈」兩條規則：SpriteCook 的[像素池塘教學（水面倒影與漣漪）](https://www.spritecook.ai/blog/pixel-art-pond-water-reflections-ripples)
+- 生物與物件的行為、比例、聲音：NOAA、Audubon、All About Birds、Britannica 等，逐項列在 [docs/BEHAVIOR.md](docs/BEHAVIOR.md)
+- 天氣、氣候、地名：[Open-Meteo](https://open-meteo.com/)；物種觀察紀錄：[GBIF](https://www.gbif.org/)

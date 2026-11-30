@@ -1,3 +1,3 @@
 // 由 .githooks/pre-commit 自動產生，不要手改
-export const VERSION = '0.1.32';
+export const VERSION = '0.1.33';
 export const DATE = '2026-11-30';

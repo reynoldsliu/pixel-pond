@@ -586,3 +586,12 @@ console.log('rounds ok');
   assert(soundscape(buildScene({ ...DEFAULTS, theme: 'snow' }, 160, 90)).water < soundscape(buildScene(DEFAULTS, 160, 90)).water, 'snow hushes the pond');
 }
 console.log('theme sounds ok');
+
+// 錄影帶聲音（第三階段）：有聲音時先試指定音訊編碼的格式，沒聲音時只列影像格式；先跑一段讓事件聲尾巴排好
+{
+  const { videoTypes, PREROLL } = await import('./src/audio/soundscape.js');
+  assert(videoTypes(true).slice(0, 3).every(t => /mp4a|opus/.test(t)) && !videoTypes(false).some(t => /mp4a|opus/.test(t)), 'audio codecs only when recording sound');
+  assert.deepStrictEqual(videoTypes(true).slice(3), videoTypes(false), 'falls back to the video-only formats');
+  assert(PREROLL >= 2, 'pre-roll covers the longest sound tail');
+}
+console.log('video sound ok');

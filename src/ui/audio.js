@@ -2,10 +2,12 @@
 //   第一階段：環境底音（水、海浪、風、雨）。第二階段：事件音效（鯨魚噴氣、拍尾、鴨叫、蛙鳴、鳥叫、水花、煙火…），
 //   場景每個圖層自己宣告「循環裡第幾秒、在哪裡、什麼聲音」（sceneSounds），這裡往前看 0.3 秒排進音訊時鐘。
 //   預設靜音（瀏覽器規定要使用者先點一下才能出聲）；開關與音量記在這台裝置，不寫進網址。
+//   第三階段：錄影帶聲音。混音的總和多接一路到 MediaStreamDestination（stream()），喇叭靜音時也錄得到；
+//   錄影面板透過 app.recordAudio() 拿音軌，不直接 import 這裡。
 //   面板「聲音」區：主音量 + 四組分開調（環境、動物、鳥、節日與營火），每組是一條混音匯流排（GainNode）。
 //   換場景時各層音量慢慢滑到新的值；分頁看不見時暫停（省電）；桌布模式不出聲。
 //   海浪的一推一退對準畫面上的浪（同一個時鐘：performance.now）。
-import { soundscape, CRASH, upcoming, placeOf } from '../audio/soundscape.js';
+import { soundscape, CRASH, upcoming, placeOf, PREROLL } from '../audio/soundscape.js';
 import { play } from '../audio/voices.js';
 import { sceneSounds } from '../index.js';
 import { local } from './dom.js';
@@ -33,7 +35,9 @@ export class Soundscape { // ctx 可換成 OfflineAudioContext（離線算出聲
     this.noise = { brown, white };
     this.mix = { ...MIX };
     this.bus = {}; // 每組一條：環境底音與事件音效都接到自己那組，再接到主音量
-    for (const g of GROUPS) (this.bus[g] = new GainNode(ctx, { gain: 1 })).connect(this.master);
+    this.sum = new GainNode(ctx, { gain: 1 }); // 全部聲音加總：→ 主音量 → 喇叭；錄影時另外 → 錄音音量 → 音軌
+    this.sum.connect(this.master);
+    for (const g of GROUPS) (this.bus[g] = new GainNode(ctx, { gain: 1 })).connect(this.sum);
     const src = buf => { const s = new AudioBufferSourceNode(ctx, { buffer: buf, loop: true }); s.start(); return s; };
     const lfo = (hz, depth, param) => { const o = new OscillatorNode(ctx, { frequency: hz }), g = new GainNode(ctx, { gain: depth }); o.connect(g).connect(param); o.start(); return o; };
     const layer = (source, ...nodes) => { const level = new GainNode(ctx, { gain: 0 }); [source, ...nodes, level].reduce((a, b) => a.connect(b)); level.connect(this.bus.ambient); return level; };
@@ -70,6 +74,13 @@ export class Soundscape { // ctx 可換成 OfflineAudioContext（離線算出聲
     const now = this.ctx.currentTime;
     for (const g of GROUPS) this.bus[g].gain.setTargetAtTime(this.mix[g], now, 0.1);
     if (this.playing) this.master.gain.setTargetAtTime(this.mix.volume, now, 0.1);
+    this.rec?.gain.setTargetAtTime(this.mix.volume, now, 0.1);
+  }
+
+  // 錄影用的音軌（只建一次）：跟喇叭分開，所以關掉聲音也錄得到；音量照主音量
+  stream() {
+    if (!this.dest) { this.rec = new GainNode(this.ctx, { gain: this.mix.volume }); this.dest = new MediaStreamAudioDestinationNode(this.ctx); this.sum.connect(this.rec).connect(this.dest); }
+    return this.dest.stream;
   }
 
   // 浪的時鐘：在畫面的浪週期走到 CRASH − 1/4 的那一刻啟動正弦波 → 正弦的最高點剛好是浪打到最高
@@ -127,8 +138,16 @@ export function mountAudio(app) {
   const label = () => { btn.textContent = on ? '🔊' : '🔈'; btn.title = t(on ? '關閉聲音' : '開啟環境音'); btn.setAttribute('aria-pressed', on); box.checked = on; };
   const show = () => { for (const el of sliders) { el.value = mix[el.dataset.mix]; document.querySelector(`[data-mixout="${el.dataset.mix}"]`).textContent = Math.round(mix[el.dataset.mix] * 100) + '%'; } };
   const start = () => {
-    if (!S) { S = new Soundscape(); S.setMix(mix); setInterval(() => on && S.tick(), 100); }
+    if (!S) { S = new Soundscape(); S.setMix(mix); setInterval(() => (on || S.recording) && S.tick(), 100); }
     S.apply(app.stage.scene); S.on = on && !document.hidden;
+  };
+  // 錄影：回傳 { track, stop }。聲音本來沒在跑（事件沒排、底音沒淡入）就先跑 PREROLL 秒；要在按鈕的 click 裡同步呼叫（瀏覽器才讓聲音啟動）
+  app.recordAudio = async () => {
+    const fresh = !S || !(on || S.recording);
+    start(); S.recording = true; S.ctx.resume();
+    const track = S.stream().getAudioTracks()[0];
+    if (fresh) await new Promise(r => setTimeout(r, PREROLL * 1000));
+    return { track, stop: () => { S.recording = false; } };
   };
   const toggle = v => { on = v; local.set('sound', on ? '1' : '0'); label(); start(); };
   btn.onclick = () => toggle(!on);

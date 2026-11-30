@@ -25,6 +25,13 @@ export function soundscape(S) {
   };
 }
 
+// ---------- 第三階段：錄影帶聲音 ----------
+// 有聲音時先試指定了音訊編碼的格式（Safari：mp4 + AAC；Chrome、Firefox：webm + Opus），都不支援再退回只指定容器的
+export const videoTypes = audio => [...(audio ? ['video/mp4;codecs=avc1,mp4a.40.2', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus'] : []), 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
+// 聲音剛啟動時先跑一下再開始錄：底音淡入到位，循環前一刻的事件聲尾巴（拍尾、煙火、鬼叫最長約 2 秒）也排好了，
+// 這樣影片開頭聽起來跟播完接回去時一樣
+export const PREROLL = 2.5;
+
 // ---------- 第二階段：事件音效的排程（純函式） ----------
 // 場景時間 [s0, s1) 之間會發生的事件：每個事件在 at + k·every 發聲。回傳 [{ e, s }]（s = 場景時間），依時間排好
 export function upcoming(events, s0, s1) {

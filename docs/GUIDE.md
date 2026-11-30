@@ -167,7 +167,12 @@ cfg（網址 hash 解出來的設定）
   因為即時同步的天色沒有配色名稱），下雨、下雪、海洋沒有；雪地主題整體安靜一點。
 - **加一種聲音**：在 [voices.js](../src/audio/voices.js) 的 `VOICES` 加一個合成函式（照真的聲音的形狀：起音、衰減、音高走向、頻帶），
   在畫那個動作的模組的 `xxxSounds` 加一筆 cue。測試會檢查每個 `kind` 都有聲音。
-- **後續階段**：3. 錄影帶聲音（MediaRecorder 接 `MediaStreamDestination`）；4. 依地點換聲音（海鳥群、城市遠方、熱帶的蛙與蟲）。
+- **第三階段：錄影帶聲音**。混音總和（`sum`）多接一路 → 錄音音量 → `MediaStreamAudioDestinationNode`（`Soundscape.stream()`），
+  跟喇叭分開，所以靜音時也錄得到。錄影面板不 import 聲音模組，而是呼叫 `app.recordAudio()` 拿 `{ track, stop }`，加進畫布的
+  `captureStream`；格式用 `videoTypes(true)`（Safari mp4 + AAC、Chrome／Firefox webm + Opus）。聲音本來沒在跑時先跑 `PREROLL`
+  （2.5 秒），讓底音淡入、循環前一刻的事件聲尾巴排好，影片接回開頭時聽起來一樣。`recordAudio` 要在點擊裡、第一個 `await` 之前呼叫，
+  瀏覽器才讓聲音啟動。勾選「影片含聲音」存在 `local 'recAudio'`。
+- **後續階段**：4. 依地點換聲音（海鳥群、城市遠方、熱帶的蛙與蟲）。
 
 ## 11. UI
 

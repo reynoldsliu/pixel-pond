@@ -120,3 +120,4 @@ ul.gallery small { display: block; color: var(--muted); font-size: 11px; }
 ul.gallery .x { position: absolute; top: 3px; right: 3px; margin: 0; padding: 0 6px; min-height: 0; font-size: 11px; line-height: 18px; background: rgba(20, 22, 28, .8); }
 #recentPhotos[hidden] { display: none; }
 #cloudBar[hidden] { display: none; }
+.credit { margin-top: 14px; } .credit a { color: inherit; }
